@@ -1,0 +1,27 @@
+batch:
+  id: kiregha-master-brief-phase-1
+  status: partial
+  note: "Core public website and secure backend/CMS foundation implemented; full visual editing CRUD requires configured PostgreSQL and OAuth."
+required_endpoints:
+  - method: POST
+    path: /api/contact
+    source: MASTER IMPLEMENTATION BRIEF.md
+    status: implemented
+test_results:
+  unit:
+    status: passed
+    passed: 2
+    failed: 0
+  lint:
+    status: passed
+    errors: 0
+    warnings: 1
+  build:
+    status: passed
+warnings:
+  - severity: MEDIUM
+    message: "CMS seed, migrations and live PostgreSQL CRUD require user-provided database credentials."
+  - severity: MEDIUM
+    message: "GitHub OAuth and initial administrator allowlist require AUTH_* and ADMIN_EMAILS values."
+  - severity: MEDIUM
+    message: "Vercel Blob uploads are not fully wired and require BLOB_READ_WRITE_TOKEN."
