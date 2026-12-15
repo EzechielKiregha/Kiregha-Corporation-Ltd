@@ -1,15 +1,17 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { elements } from "@/lib/cms";
+import { connection } from "next/server";
+import { db } from "@/lib/db";
 
-export function generateStaticParams() {
-  return elements.map((element) => ({ slug: element.slug }));
-}
+export const instant = false;
 
 export default async function ElementDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
   const { slug } = await params;
-  const element = elements.find((item) => item.slug === slug);
+  const element = await db.elementService.findFirst({
+    where: { slug, status: "PUBLISHED", visible: true },
+  });
   if (!element) notFound();
 
   return (

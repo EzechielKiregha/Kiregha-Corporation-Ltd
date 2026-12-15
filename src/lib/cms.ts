@@ -11,7 +11,7 @@ export type ElementRecord = {
   deliverables: string[];
   technologies: string[];
   projectExamples: string[];
-  accent: string;
+  accent: string | null;
 };
 
 export const elements: ElementRecord[] = [

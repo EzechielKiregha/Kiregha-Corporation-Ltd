@@ -16,7 +16,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user }) {
       if (!user.email) return false;
-      return allowedEmails.includes(user.email.toLowerCase());
+      const email = user.email.toLowerCase();
+      if (!allowedEmails.includes(email)) return false;
+      if (!user.id) return false;
+
+      const ownerExists = await db.user.count({ where: { role: "OWNER" } });
+      if (ownerExists === 0) {
+        await db.user.update({ where: { id: user.id }, data: { role: "OWNER" } });
+      }
+      return true;
+    },
+    async session({ session, user }) {
+      if (session.user) {
+        session.user.id = user.id;
+        const storedUser = await db.user.findUnique({
+          where: { id: user.id },
+          select: { role: true },
+        });
+        if (storedUser) session.user.role = storedUser.role;
+      }
+      return session;
     },
   },
 });

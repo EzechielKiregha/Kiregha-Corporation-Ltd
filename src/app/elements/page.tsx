@@ -1,32 +1,30 @@
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { elements } from "@/lib/cms";
+import { connection } from "next/server";
+import { db } from "@/lib/db";
+import { ElementDirectory } from "@/components/elements/element-directory";
+import { getCmsMetadata, PageHero } from "@/components/public/cms-page";
 
-export const metadata = { title: "Elements", description: "Explore Kiregha Corp's engineering disciplines." };
+export const instant = false;
+export async function generateMetadata() {
+  return getCmsMetadata("elements");
+}
 
-export default function ElementsPage() {
+export default async function ElementsPage() {
+  await connection();
+  const elements = await db.elementService.findMany({
+    where: { status: "PUBLISHED", visible: true },
+    orderBy: [{ position: "asc" }, { atomicNumber: "asc" }],
+    select: {
+      atomicNumber: true, symbol: true, elementName: true, slug: true, category: true,
+      title: true, shortDescription: true, detailedDescription: true, capabilities: true,
+      deliverables: true, technologies: true, projectExamples: true, accent: true,
+    },
+  });
+
   return (
     <main>
-      <section className="page-hero">
-        <div className="page-hero-inner">
-          <div className="eyebrow">The element architecture</div>
-          <h1>Capabilities,<br />precisely composed.</h1>
-          <p>Each discipline has a clear role. Combined, they form complete digital systems—from research and interface to infrastructure and long-term operation.</p>
-        </div>
-      </section>
+      <PageHero slug="elements" kicker="The element architecture" />
       <section className="section">
-        <div className="elements-grid">
-          {elements.map((element) => (
-            <Link href={`/elements/${element.slug}`} className="element-card" style={{ "--accent": element.accent } as React.CSSProperties} key={element.slug}>
-              <div className="element-top"><span>{element.atomicNumber}</span><span>{element.category}</span></div>
-              <div className="element-symbol">{element.symbol}</div>
-              <div className="element-name">{element.elementName}</div>
-              <h3>{element.title}</h3>
-              <p>{element.shortDescription}</p>
-              <span className="element-link">View element <ArrowUpRight size={13} /></span>
-            </Link>
-          ))}
-        </div>
+        <ElementDirectory elements={elements} />
       </section>
     </main>
   );

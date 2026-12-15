@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -21,9 +22,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
-        <SiteHeader />
+        <Suspense fallback={<header className="site-header" />}>
+          <SiteHeader />
+        </Suspense>
         {children}
-        <SiteFooter />
+        <Suspense fallback={<footer className="site-footer" />}>
+          <SiteFooter />
+        </Suspense>
       </body>
     </html>
   );

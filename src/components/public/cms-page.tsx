@@ -1,0 +1,209 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import type { Prisma } from "@prisma/client";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { db } from "@/lib/db";
+import { ContactForm } from "@/components/contact/contact-form";
+
+export async function getCmsMetadata(slug: string) {
+  await connection();
+  const page = await db.page.findUnique({ where: { slug } });
+  if (!page || page.status !== "PUBLISHED") {
+    return { title: "Not found", robots: { index: false, follow: false } };
+  }
+  return {
+    title: page.seoTitle ?? page.title,
+    description: page.seoDescription ?? page.description ?? undefined,
+    alternates: page.canonicalUrl ? { canonical: page.canonicalUrl } : undefined,
+    robots: { index: !page.noIndex, follow: !page.noIndex },
+    openGraph: {
+      title: page.seoTitle ?? page.title,
+      description: page.seoDescription ?? page.description ?? undefined,
+      images: page.ogImage ? [page.ogImage] : undefined,
+    },
+  };
+}
+
+function value(content: Prisma.JsonValue, key: string) {
+  if (content !== null && typeof content === "object" && !Array.isArray(content)) {
+    const item = content[key];
+    return typeof item === "string" ? item : "";
+  }
+  return "";
+}
+
+export async function PageHero({ slug, kicker }: { slug: string; kicker: string }) {
+  await connection();
+  const page = await db.page.findUnique({
+    where: { slug },
+    include: { sections: { where: { type: "Hero", enabled: true }, orderBy: { position: "asc" }, take: 1 } },
+  });
+  if (!page || page.status !== "PUBLISHED") notFound();
+  const section = page.sections[0];
+  return (
+    <section className="page-hero">
+      <div className="page-hero-inner">
+        <div className="eyebrow">{section ? value(section.content, "eyebrow") : kicker}</div>
+        <h1>{section ? value(section.content, "heading") || page.title : page.title}</h1>
+        <p>{section ? value(section.content, "body") || page.description : page.description}</p>
+        {section && value(section.content, "ctaLabel") && value(section.content, "ctaHref") ? (
+          <Link className="button button-primary" href={value(section.content, "ctaHref")}>
+            {value(section.content, "ctaLabel")} <ArrowRight size={16} />
+          </Link>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+export async function CmsContentPage({ slug }: { slug: string }) {
+  await connection();
+  const page = await db.page.findUnique({
+    where: { slug },
+    include: { sections: { where: { enabled: true }, orderBy: { position: "asc" } } },
+  });
+  if (!page || page.status !== "PUBLISHED") notFound();
+
+  const [elements, steps, projects, members, testimonials, faqs] = await Promise.all([
+    db.elementService.findMany({ where: { status: "PUBLISHED", visible: true }, orderBy: { position: "asc" } }),
+    db.processStep.findMany({ where: { enabled: true }, orderBy: { position: "asc" } }),
+    db.project.findMany({ where: { status: "PUBLISHED", noIndex: false }, orderBy: [{ featured: "desc" }, { position: "asc" }] }),
+    db.teamMember.findMany({ where: { published: true }, orderBy: { position: "asc" } }),
+    db.testimonial.findMany({ where: { published: true }, orderBy: { attribution: "asc" } }),
+    db.fAQ.findMany({ where: { published: true }, orderBy: { position: "asc" } }),
+  ]);
+
+  return (
+    <main>
+      {page.sections.map((section) => {
+        const eyebrow = value(section.content, "eyebrow");
+        const heading = value(section.content, "heading");
+        const body = value(section.content, "body");
+        const ctaLabel = value(section.content, "ctaLabel");
+        const ctaHref = value(section.content, "ctaHref");
+
+        if (section.type === "Hero") {
+          return (
+            <section className="page-hero" key={section.id}>
+              <div className="page-hero-inner">
+                <div className="eyebrow">{eyebrow}</div>
+                <h1>{heading || page.title}</h1>
+                <p>{body || page.description}</p>
+                {ctaLabel && ctaHref ? <Link className="button button-primary" href={ctaHref}>{ctaLabel} <ArrowRight size={16} /></Link> : null}
+              </div>
+            </section>
+          );
+        }
+
+        if (section.type === "RichText" || section.type === "FeatureGrid") {
+          return (
+            <section className="section-light" key={section.id}>
+              <div className="section-light-inner">
+                <div className="positioning-copy cms-rich-text">
+                  <div className="section-kicker">{eyebrow}</div>
+                  <h2>{heading}</h2>
+                  <p>{body}</p>
+                  {ctaLabel && ctaHref ? <Link href={ctaHref} className="button button-secondary">{ctaLabel} <ArrowRight size={16} /></Link> : null}
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        if (section.type === "CTA") {
+          return (
+            <section className="contact-band" key={section.id}>
+              <div className="contact-band-inner">
+                <h2>{heading}</h2>
+                {ctaLabel && ctaHref ? <Link href={ctaHref} className="button">{ctaLabel} <ArrowUpRight size={16} /></Link> : null}
+              </div>
+            </section>
+          );
+        }
+
+        if (section.type === "Contact") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <ContactForm />
+            </section>
+          );
+        }
+
+        if (section.type === "ElementGrid") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <div className="elements-grid">{elements.map((element) => (
+                <Link href={`/elements/${element.slug}`} className="element-card" style={{ "--accent": element.accent ?? "#1682DB" } as React.CSSProperties} key={element.id}>
+                  <div className="element-top"><span>{element.atomicNumber}</span><span>{element.category}</span></div><div className="element-symbol">{element.symbol}</div>
+                  <div className="element-name">{element.elementName}</div><h3>{element.title}</h3><p>{element.shortDescription}</p>
+                </Link>
+              ))}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "Process") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <div className="process-grid">{steps.map((step) => <article className="process-step" key={step.id}>
+                <div className="process-number">{step.number}</div><div className="process-orbit" /><h3>{step.title}</h3><p>{step.description}</p>
+              </article>)}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "ProjectGrid") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{projects.map((project) => <Link href={`/work/${project.slug}`} className="element-card" style={{ "--accent": "#365cc5" } as React.CSSProperties} key={project.id}>
+                <div className="element-top"><span>{project.industry}</span><span>{project.featured ? "Featured" : "Case study"}</span></div><h3>{project.name}</h3><p>{project.summary}</p>
+              </Link>)}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "TeamGrid") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <div className="elements-grid">{members.map((member) => <article className="element-card" key={member.id}>
+                <h3>{member.name}</h3><p>{member.role}</p><p>{member.biography}</p>
+              </article>)}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "Testimonials") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <div className="elements-grid">{testimonials.map((testimonial) => <blockquote className="element-card" key={testimonial.id}>
+                <p>“{testimonial.quote}”</p><h3>{testimonial.attribution}</h3><p>{[testimonial.position, testimonial.company].filter(Boolean).join(" · ")}</p>
+              </blockquote>)}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "FAQ") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              <div className="faq-list">{faqs.map((faq) => <details className="faq-item" key={faq.id}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "Marquee") {
+          const message = heading || body;
+          return <div className="marquee" key={section.id}><div className="marquee-track"><span>{message} <b>◆</b> {message} <b>◆</b></span><span>{message} <b>◆</b> {message} <b>◆</b></span></div></div>;
+        }
+        return null;
+      })}
+    </main>
+  );
+}

@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { db } from "@/lib/db";
 import { Logo } from "./logo";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  await connection();
+  const settings = await db.siteSettings.findFirst();
   return (
     <footer className="site-footer">
       <div className="footer-grid">
         <div>
           <Logo inverse />
-          <p>Digital products, intelligent systems and scalable technology infrastructure for ambitious organizations.</p>
+          <p>{settings?.footerDescription ?? "Digital products, intelligent systems and scalable technology infrastructure."}</p>
         </div>
         <div>
           <span className="footer-label">Explore</span>
@@ -18,7 +22,7 @@ export function SiteFooter() {
         </div>
         <div>
           <span className="footer-label">Information</span>
-          <Link href="/contact">Project enquiry</Link>
+          {settings?.contactEmail ? <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a> : <Link href="/contact">Project enquiry</Link>}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </div>
@@ -28,8 +32,8 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© 2026 Kiregha Corp</span>
-        <span>Democratic Republic of Congo · East Africa</span>
+        <span>{settings?.copyrightText ?? "© Kiregha Corp"}</span>
+        <span>{settings?.businessLocation ?? "Democratic Republic of Congo · East Africa"}</span>
       </div>
     </footer>
   );

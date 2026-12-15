@@ -1,21 +1,23 @@
-import { processSteps } from "@/lib/cms";
+import { connection } from "next/server";
+import { db } from "@/lib/db";
+import { getCmsMetadata, PageHero } from "@/components/public/cms-page";
 
-export const metadata = { title: "Process", description: "The Kiregha Corp engineering process." };
+export const instant = false;
+export async function generateMetadata() {
+  return getCmsMetadata("process");
+}
 
-export default function ProcessPage() {
+export default async function ProcessPage() {
+  await connection();
+  const steps = await db.processStep.findMany({ where: { enabled: true }, orderBy: { position: "asc" } });
+
   return (
     <main>
-      <section className="page-hero">
-        <div className="page-hero-inner">
-          <div className="eyebrow">Four stages · One system</div>
-          <h1>From signal<br />to scale.</h1>
-          <p>Our process keeps strategy, design and engineering connected while making uncertainty visible and manageable.</p>
-        </div>
-      </section>
+      <PageHero slug="process" kicker="Four stages · One system" />
       <section className="section">
         <div className="process-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
-          {processSteps.map((step) => (
-            <article className="process-step" key={step.number}>
+          {steps.map((step) => (
+            <article className="process-step" key={step.id}>
               <div className="process-number">{step.number}</div>
               <div className="process-orbit" />
               <h3>{step.title}</h3>
