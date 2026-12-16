@@ -2,23 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, X, ArrowUpRight } from "lucide-react";
+import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
 import { Logo } from "./logo";
 
 type NavItem = { label: string; href: string; isCta: boolean };
 type ElementItem = { symbol: string; elementName: string; atomicNumber: number; slug: string };
 type ProjectItem = { name: string; slug: string; industry: string | null };
 const fallbackElements = [
-  ["Si", "Silicon"], ["Fe", "Iron"], ["Cu", "Copper"], ["Au", "Gold"],
-  ["Co", "Cobalt"], ["Ag", "Silver"], ["Ti", "Titanium"], ["Li", "Lithium"],
+  { atomicNumber: 14, symbol: "Si", elementName: "Silicon", slug: "silicon" },
+  { atomicNumber: 26, symbol: "Fe", elementName: "Iron", slug: "iron" },
+  { atomicNumber: 29, symbol: "Cu", elementName: "Copper", slug: "copper" },
+  { atomicNumber: 79, symbol: "Au", elementName: "Gold", slug: "gold" },
+  { atomicNumber: 27, symbol: "Co", elementName: "Cobalt", slug: "cobalt" },
+  { atomicNumber: 47, symbol: "Ag", elementName: "Silver", slug: "silver" },
+  { atomicNumber: 22, symbol: "Ti", elementName: "Titanium", slug: "titanium" },
+  { atomicNumber: 3, symbol: "Li", elementName: "Lithium", slug: "lithium" },
 ];
 
 export function SiteHeaderClient({ items, elements, projects }: { items: NavItem[]; elements: ElementItem[]; projects: ProjectItem[] }) {
   const [open, setOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [mobileActiveMenu, setMobileActiveMenu] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const links = items.filter((item) => !item.isCta);
   const cta = items.find((item) => item.isCta);
+  const closeMobileNav = () => {
+    setOpen(false);
+    setMobileActiveMenu(null);
+  };
 
   useEffect(() => {
     const close = (event: PointerEvent) => {
@@ -27,6 +38,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setActiveMenu(null);
+        setMobileActiveMenu(null);
         setOpen(false);
       }
     };
@@ -40,7 +52,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
 
   const elementItems = elements.length
     ? elements
-    : fallbackElements.map(([symbol, elementName], index) => ({ symbol, elementName, atomicNumber: index + 1, slug: elementName.toLowerCase() }));
+    : fallbackElements;
 
   return (
     <header className="site-header" ref={headerRef}>
@@ -53,25 +65,39 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
               <div
                 className="nav-item"
                 key={item.href}
-                onMouseEnter={() => hasMenu && setActiveMenu(item.href)}
-                onMouseLeave={() => setActiveMenu(null)}
+                onPointerEnter={(event) => {
+                  if (hasMenu && event.pointerType === "mouse") setActiveMenu(item.href);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === "mouse") setActiveMenu(null);
+                }}
               >
                 <Link
                   href={item.href}
-                  aria-haspopup={hasMenu ? "true" : undefined}
-                  aria-expanded={hasMenu ? activeMenu === item.href : undefined}
                   onFocus={() => hasMenu && setActiveMenu(item.href)}
                   onClick={() => setActiveMenu(null)}
                 >
                   {item.label}
                 </Link>
+                {hasMenu ? (
+                  <button
+                    className="nav-menu-toggle"
+                    type="button"
+                    aria-label={`${activeMenu === item.href ? "Close" : "Open"} ${item.label} menu`}
+                    aria-expanded={activeMenu === item.href}
+                    aria-controls={`nav-menu-${item.href.slice(1)}`}
+                    onClick={() => setActiveMenu((current) => current === item.href ? null : item.href)}
+                  >
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
                 {hasMenu && activeMenu === item.href ? (
-                  <div className="nav-mega" role="menu">
+                  <div className="nav-mega" id={`nav-menu-${item.href.slice(1)}`}>
                     {item.href === "/elements" ? (
                       <>
                         <div className="nav-mega-grid">
                           {elementItems.slice(0, 8).map((element) => (
-                            <Link role="menuitem" href={`/elements/${element.slug}`} key={element.slug}>
+                            <Link href={`/elements/${element.slug}`} key={element.slug}>
                               <b>{element.symbol}</b><span>{element.elementName}</span>
                             </Link>
                           ))}
@@ -81,7 +107,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
                     ) : item.href === "/work" ? (
                       <>
                         {projects.map((project) => (
-                          <Link role="menuitem" href={`/work/${project.slug}`} key={project.slug}>
+                          <Link href={`/work/${project.slug}`} key={project.slug}>
                             <b>{project.industry ?? "Case study"}</b><span>{project.name}</span>
                           </Link>
                         ))}
@@ -89,8 +115,8 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
                       </>
                     ) : (
                       <>
-                        <Link role="menuitem" href={item.href}><b>{item.label}</b><span>View the complete {item.label.toLowerCase()} overview</span></Link>
-                        {item.href === "/process" ? <Link role="menuitem" href="/contact"><b>Start a project</b><span>Discuss your next build</span></Link> : null}
+                        <Link href={item.href}><b>{item.label}</b><span>View the complete {item.label.toLowerCase()} overview</span></Link>
+                        {item.href === "/process" ? <Link href="/contact"><b>Start a project</b><span>Discuss your next build</span></Link> : null}
                       </>
                     )}
                   </div>
@@ -106,7 +132,57 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
       </div>
       {open ? (
         <nav className="mobile-nav" aria-label="Mobile navigation">
-          {items.map((item) => <Link href={item.href} key={item.href} onClick={() => setOpen(false)}>{item.label}</Link>)}
+          {items.map((item) => {
+            const hasMenu = ["/elements", "/work", "/process", "/about"].includes(item.href);
+            const expanded = mobileActiveMenu === item.href;
+            return (
+              <div className="mobile-nav-item" key={item.href}>
+                <div className="mobile-nav-row">
+                  <Link href={item.href} onClick={closeMobileNav}>{item.label}</Link>
+                  {hasMenu ? (
+                    <button
+                      className="mobile-nav-toggle"
+                      type="button"
+                      aria-label={`${expanded ? "Close" : "Open"} ${item.label} submenu`}
+                      aria-expanded={expanded}
+                      aria-controls={`mobile-nav-menu-${item.href.slice(1)}`}
+                      onClick={() => setMobileActiveMenu((current) => current === item.href ? null : item.href)}
+                    >
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+                {hasMenu && expanded ? (
+                  <div className="mobile-nav-submenu" id={`mobile-nav-menu-${item.href.slice(1)}`}>
+                    {item.href === "/elements" ? (
+                      <>
+                        {elementItems.slice(0, 8).map((element) => (
+                          <Link href={`/elements/${element.slug}`} key={element.slug} onClick={closeMobileNav}>
+                            <b>{element.symbol}</b>{element.elementName}
+                          </Link>
+                        ))}
+                        <Link href="/elements" onClick={closeMobileNav}>Explore all elements</Link>
+                      </>
+                    ) : item.href === "/work" ? (
+                      <>
+                        {projects.map((project) => (
+                          <Link href={`/work/${project.slug}`} key={project.slug} onClick={closeMobileNav}>
+                            <b>{project.industry ?? "Case study"}</b>{project.name}
+                          </Link>
+                        ))}
+                        <Link href="/work" onClick={closeMobileNav}>View complete work</Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link href={item.href} onClick={closeMobileNav}>View {item.label.toLowerCase()}</Link>
+                        {item.href === "/process" ? <Link href="/contact" onClick={closeMobileNav}>Start a project</Link> : null}
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </nav>
       ) : null}
     </header>

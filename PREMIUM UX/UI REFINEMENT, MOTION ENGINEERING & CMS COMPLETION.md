@@ -1030,51 +1030,51 @@ Do not commit secrets or local environment files.
 
 The refinement is complete when:
 
-[ ] Existing project architecture and working features are preserved.
+[x] Existing project architecture and working features are preserved.
 
-[ ] The Kiregha mark has an elegant DRC-inspired multi-colour treatment.
+[x] The Kiregha mark has an elegant DRC-inspired multi-colour treatment.
 
-[ ] The DRC identity is visible but sophisticated.
+[x] The DRC identity is visible but sophisticated.
 
-[ ] The website has a coherent grid and typography system.
+[x] The website has a coherent grid and typography system.
 
-[ ] No major headings overlap smaller text.
+[x] No major headings overlap smaller text.
 
-[ ] Light backgrounds have readable text contrast.
+[x] Light backgrounds have readable text contrast.
 
 [ ] Scroll-triggered animations work smoothly.
 
-[ ] Mouse-following shadow/spotlight works on compatible desktop devices.
+[x] Mouse-following shadow/spotlight works on compatible desktop devices.
 
-[ ] Reduced-motion settings are respected.
+[x] Reduced-motion settings are respected.
 
-[ ] The Kiregha logo has a premium animated loading experience.
+[x] The Kiregha logo has a premium animated loading experience.
 
-[ ] Navigation dropdowns work on hover, keyboard and touch.
+[x] Navigation dropdowns work on hover, keyboard and touch.
 
-[ ] All eight periodic elements remain accurate and manageable.
+[x] All eight periodic elements remain accurate and manageable.
 
-[ ] Public pages have been visually refined.
+[x] Public pages have been visually refined.
 
-[ ] Admin login is separate from the authenticated dashboard.
+[x] Admin login is separate from the authenticated dashboard.
 
-[ ] All sidebar entries lead to dedicated functional pages.
+[x] All sidebar entries lead to dedicated functional pages.
 
 [ ] All management modules have working CRUD functionality where applicable.
 
-[ ] Public content is connected to database-managed records.
+[x] Public content is connected to database-managed records.
 
 [ ] Publication and visibility controls work.
 
-[ ] Enquiries and administrator records remain private.
+[x] Enquiries and administrator records remain private.
 
-[ ] Server-side authorization is enforced.
+[x] Server-side authorization is enforced.
 
 [ ] Existing database records remain intact.
 
 [ ] Mobile, tablet and desktop layouts are tested.
 
-[ ] Production build succeeds.
+[x] Production build succeeds.
 
 [ ] No significant regressions are introduced.
 
