@@ -136,7 +136,7 @@ export function ProcessJourney({
   const stageCount = steps.length;
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start 80%", "end 20%"],
+    offset: ["start start", "end end"],
   });
   const segments = createStarSegments(stageCount);
 
@@ -155,6 +155,7 @@ export function ProcessJourney({
     <section
       className={`process-scroll-section${reducedMotion ? " is-reduced-motion" : ""}`}
       ref={sectionRef}
+      style={{ "--journey-height": `${stageCount + 1}00svh` } as React.CSSProperties}
       aria-labelledby="process-journey-heading"
     >
       <div className="process-journey-content">
