@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { connection } from "next/server";
@@ -63,6 +64,17 @@ export default async function Home() {
                     <Link href={value(section.content, "secondaryCtaHref") || "/contact"} className="button button-secondary">
                       {value(section.content, "secondaryCtaLabel") || "Start a project"}
                     </Link>
+                  </div>
+                </div>
+                <div className="hero-window" aria-hidden="true">
+                  <div className="hero-window-pane" />
+                  <div className="hero-window-pane" />
+                  <div className="hero-window-pane" />
+                  <div className="hero-window-pane" />
+                  <div className="hero-window-brand">
+                    <Image src="/kiregha-mark.svg" alt="" width={76} height={76} />
+                    <span>KIREGHA <b>CORP</b></span>
+                    <small>Elements of progress</small>
                   </div>
                 </div>
                 <div className="crystal-field" aria-hidden="true">
