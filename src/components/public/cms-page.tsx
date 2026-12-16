@@ -105,13 +105,15 @@ export async function CmsContentPage({ slug }: { slug: string }) {
     sections.splice(callToActionIndex < 0 ? sections.length : callToActionIndex, 0, ...missingAboutSections);
   }
 
-  const [elements, steps, projects, members, testimonials, faqs] = await Promise.all([
+  const [elements, steps, projects, members, testimonials, faqs, products, openJobs] = await Promise.all([
     db.elementService.findMany({ where: { status: "PUBLISHED", visible: true }, orderBy: { position: "asc" } }),
     db.processStep.findMany({ where: { enabled: true }, orderBy: { position: "asc" } }),
     db.project.findMany({ where: { status: "PUBLISHED", noIndex: false }, orderBy: [{ featured: "desc" }, { position: "asc" }] }),
     db.teamMember.findMany({ where: { published: true }, orderBy: { position: "asc" } }),
     db.testimonial.findMany({ where: { published: true }, orderBy: { attribution: "asc" } }),
     db.fAQ.findMany({ where: { published: true }, orderBy: { position: "asc" } }),
+    db.product.findMany({ where: { status: "PUBLISHED", visible: true, noIndex: false }, orderBy: [{ featured: "desc" }, { position: "asc" }] }).catch(() => []),
+    db.job.findMany({ where: { status: "OPEN", OR: [{ applicationDeadline: null }, { applicationDeadline: { gte: new Date() } }] }, orderBy: [{ featured: "desc" }, { position: "asc" }] }).catch(() => []),
   ]);
 
   return (
@@ -203,6 +205,33 @@ export async function CmsContentPage({ slug }: { slug: string }) {
               <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{projects.map((project) => <Link href={`/work/${project.slug}`} className="element-card" style={{ "--accent": "#365cc5" } as React.CSSProperties} key={project.id}>
                 <div className="element-top"><span>{project.industry}</span><span>{project.featured ? "Featured" : "Case study"}</span></div><h3>{project.name}</h3><p>{project.summary}</p>
               </Link>)}</div>
+            </section>
+          );
+        }
+
+        if (section.type === "ProductGrid" || section.type === "PartnerProductGrid" || section.type === "CompanyProductGrid") {
+          const filtered = section.type === "PartnerProductGrid"
+            ? products.filter((product) => product.source === "SPONSOR_COLLAB")
+            : section.type === "CompanyProductGrid"
+              ? products.filter((product) => product.source === "KIREGHA")
+              : products;
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              {filtered.length ? <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{filtered.map((product) => <Link className="element-card" href={`/products/${product.slug}`} key={product.id}>
+                <div className="element-top"><span>{product.category ?? "Product"}</span><span>{product.source === "KIREGHA" ? "From Kiregha Corp" : product.partnerName ?? "Partner"}</span></div><h3>{product.name}</h3><p>{product.summary ?? product.tagline}</p>
+              </Link>)}</div> : <p className="public-content-empty">No products are published in this section yet.</p>}
+            </section>
+          );
+        }
+
+        if (section.type === "JobList") {
+          return (
+            <section className="section" key={section.id}>
+              <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
+              {openJobs.length ? <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{openJobs.map((job) => <Link className="element-card" href={`/dev-jobs/${job.slug}`} key={job.id}>
+                <div className="element-top"><span>{job.department ?? "Team"}</span><span>{job.location ?? "Location flexible"}</span></div><h3>{job.title}</h3><p>{job.summary}</p>
+              </Link>)}</div> : <p className="public-content-empty">No open positions at the moment. Please check back later for future opportunities.</p>}
             </section>
           );
         }

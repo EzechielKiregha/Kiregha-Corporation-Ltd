@@ -6,9 +6,9 @@ export async function SiteHeader() {
   await connection();
   const [items, elements, projects] = await Promise.all([
     db.navigationItem.findMany({
-      where: { enabled: true },
+      where: { enabled: true, parentId: null },
       orderBy: { position: "asc" },
-      select: { label: true, href: true, isCta: true },
+      select: { label: true, href: true, isCta: true, openInNewTab: true, parentId: true, children: { where: { enabled: true }, orderBy: { position: "asc" }, select: { label: true, href: true, isCta: true, openInNewTab: true, parentId: true } } },
     }),
     db.elementService.findMany({
       where: { status: "PUBLISHED", visible: true },

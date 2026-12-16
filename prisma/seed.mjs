@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL must be configured before seeding.");
@@ -67,6 +69,10 @@ async function main() {
     { slug: "contact", title: "Contact", description: "Start a project with Kiregha Corp.", status: "PUBLISHED" },
     { slug: "privacy", title: "Privacy", description: "Privacy information for Kiregha Corp.", status: "PUBLISHED", noIndex: true },
     { slug: "terms", title: "Terms", description: "Website terms for Kiregha Corp.", status: "PUBLISHED", noIndex: true },
+    { slug: "products", title: "Products", description: "Explore useful digital products created by Kiregha Corp and solutions shared through our partners.", status: "PUBLISHED" },
+    { slug: "products/sponsors-collabs", title: "Sponsors & Collaborations", description: "Discover products and services offered by organizations we work with. Each listing clearly identifies its provider.", status: "PUBLISHED" },
+    { slug: "products/from-us", title: "From Us", description: "Explore digital products developed by Kiregha Corp, what they do and who they are designed to help.", status: "PUBLISHED" },
+    { slug: "dev-jobs", title: "Dev Jobs", description: "Find opportunities to work with Kiregha Corp. Read about the role, what the work involves, the skills needed and how to apply.", status: "PUBLISHED" },
   ];
   for (const page of pages) {
     const existing = await prisma.page.findUnique({ where: { slug: page.slug } });
@@ -122,6 +128,18 @@ async function main() {
       { type: "Hero", title: "Terms hero", position: 0, content: { eyebrow: "LEGAL · DRAFT FOR REVIEW", heading: "Terms of Use", body: "This draft must be reviewed before production publication." } },
       { type: "RichText", title: "Terms draft", position: 1, content: { eyebrow: "DRAFT CONTENT", heading: "Website terms", body: "These draft terms cover use of the Kiregha Corp website. The final terms must be reviewed and approved before production publication." } },
     ],
+    "products": [
+      { type: "Hero", title: "Products hero", position: 0, content: { eyebrow: "PRODUCTS", heading: "Useful software, clearly identified.", body: "Explore useful digital products created by Kiregha Corp and solutions shared through our partners." } },
+    ],
+    "products/sponsors-collabs": [
+      { type: "Hero", title: "Sponsor collaborations hero", position: 0, content: { eyebrow: "SPONSORS & COLLABORATIONS", heading: "Products shared through our partners.", body: "Discover products and services offered by organizations we work with. Every listing clearly identifies its provider." } },
+    ],
+    "products/from-us": [
+      { type: "Hero", title: "From us hero", position: 0, content: { eyebrow: "FROM US", heading: "Digital products developed by Kiregha Corp.", body: "Explore digital products developed by Kiregha Corp, what they do and who they are designed to help." } },
+    ],
+    "dev-jobs": [
+      { type: "Hero", title: "Dev jobs hero", position: 0, content: { eyebrow: "DEV JOBS", heading: "Work that makes technology useful.", body: "Find opportunities to work with Kiregha Corp. Read about the role, what the work involves, the skills needed and how to apply." } },
+    ],
   };
   for (const [slug, sections] of Object.entries(pageSections)) {
     const page = await prisma.page.findUnique({ where: { slug } });
@@ -136,23 +154,75 @@ async function main() {
     { label: "Elements", href: "/elements", position: 0 },
     { label: "Process", href: "/process", position: 1 },
     { label: "Work", href: "/work", position: 2 },
-    { label: "Story", href: "/about", position: 3 },
-    { label: "Start a project", href: "/contact", position: 4, isCta: true },
+    { label: "Products", href: "/products", position: 3 },
+    { label: "Dev Jobs", href: "/dev-jobs", position: 4 },
+    { label: "Story", href: "/about", position: 5 },
+    { label: "Start a project", href: "/contact", position: 6, isCta: true },
   ];
   for (const item of navigation) {
     const exists = await prisma.navigationItem.findFirst({ where: { href: item.href } });
     if (!exists) await prisma.navigationItem.create({ data: item });
+    else if (item.label === "Products" || item.label === "Dev Jobs") {
+      await prisma.navigationItem.update({ where: { id: exists.id }, data: item });
+    }
   }
 
+  const productsParent = await prisma.navigationItem.findFirst({ where: { href: "/products" } });
+  if (productsParent) {
+    for (const child of [
+      { label: "From Sponsors & Collaborations", href: "/products/sponsors-collabs", position: 0 },
+      { label: "From Us", href: "/products/from-us", position: 1 },
+    ]) {
+      const exists = await prisma.navigationItem.findFirst({ where: { href: child.href } });
+      if (!exists) await prisma.navigationItem.create({ data: { ...child, parentId: productsParent.id, enabled: true } });
+    }
+  }
+
+  const projectImage = (fileName) => fileName && existsSync(join(process.cwd(), "public", fileName)) ? `/${fileName}` : null;
   const projects = [
-    ["USCOR Marketplace 2.0", "uscor-marketplace-2", "Digital Commerce", "A draft marketplace case study pending client-approved presentation details."],
-    ["KAMEGA Shop", "kamega-shop", "Retail", "A draft commerce case study pending approved client information."],
-    ["Lachs Golden ERP", "lachs-golden-erp", "Enterprise", "A draft operations case study pending approved implementation information."],
-    ["URUTI Hub", "uruti-hub", "Mobile", "A draft application case study pending owner-approved content."],
+    { name: "USCOR Marketplace 2.0", slug: "uscor-marketplace-2", period: "November 2025 – Present", role: "Full-Stack Software Developer", lifecycleStatus: "LIVE", engagementType: "COLLABORATIVE_PROJECT", industry: "Commerce Platform", summary: "USCOR is a commerce and operations platform built around the needs of businesses that manage products, customers, orders, stores and point-of-sale activity. The platform combines a public-facing marketplace with the operational tools businesses need behind the scenes. It is deployed publicly, with some modules complete and others continuing through development.", challenge: "Businesses need connected tools for product catalogues, customers, orders, stores and POS activity instead of managing each operational workflow in isolation.", context: "Multi-store commerce and operations platform developed through the URUTI Hub engagement and continued as USCOR Marketplace 2.0.", constraints: ["Maintaining clear business and store boundaries across a multi-store system.", "Separating access by user type and role.", "Supporting POS workflows in environments with unreliable connectivity."], responsibilities: ["Next.js / React frontend development.", "NestJS GraphQL backend and API development.", "Product, inventory, order, business and store workflows.", "POS sales processing, shift management and receipt workflows.", "Authentication and role-based access control.", "Loyalty, KYC, account and payment-integration modules.", "Offline POS and synchronization workflows.", "Deployment, debugging, maintenance and technical decisions."], architecture: "Next.js / React frontend with a NestJS GraphQL backend, PostgreSQL database and Prisma data access layer. The application also uses Apollo tooling and client-side state/data-management tools for its commerce workflows.", decisions: [{ title: "Multi-store and role boundaries", detail: "The application is designed around businesses, stores and different user types. Store context and role-based permissions are important parts of how access to operational workflows is controlled." }, { title: "Connectivity-aware POS workflows", detail: "Offline POS and synchronization are treated as product requirements so sales workflows can account for unreliable connectivity." }], completedWork: ["Public marketplace deployment.", "Implemented commerce and business-operation modules.", "POS workflows including sales processing, shifts and receipts.", "Role-based access and account workflows.", "Offline POS and synchronization work."], remainingWork: ["Some platform modules remain under development.", "AI-POS is a future direction / concept and is not represented as a shipped capability."], lessons: ["Business software requires careful modelling of roles, stores and operational responsibilities, not only screens and CRUD endpoints.", "Connectivity constraints need to be considered in the design of POS workflows rather than added as an afterthought."], technologies: ["Next.js", "React", "TypeScript", "NestJS", "GraphQL", "Apollo", "PostgreSQL", "Prisma", "Zustand", "IndexedDB"], highlights: ["Multi-store commerce", "B2B workflows", "POS and receipts", "Role-based access", "Offline POS synchronization"], githubUrl: "https://github.com/EzechielKiregha/uscor-marketplace", projectUrl: "https://uscor-marketplace-2-0-front-ui.vercel.app/", coverImageUrl: projectImage("uscor.png"), featured: true, position: 0, tags: ["Commerce", "Marketplace", "Business Operations", "Point of Sale", "Offline Workflows"] },
+    { name: "Lachs Golden ERP", slug: "lachs-golden-erp", period: "November 2024 – March 2025", role: "Full-Stack Developer", lifecycleStatus: "LIVE", engagementType: "CLIENT_PROJECT", industry: "ERP / Business Systems", summary: "A client business-management application that brings operational information and role-specific workflows into one system. The ERP has been delivered, deployed and used in the client's operations. Some requirements remain unfinished, and the application continues to receive maintenance and further development.", challenge: "The client needed a central application for managing business operations and giving different staff members access to the workflows relevant to their responsibilities.", context: "Client project for Lachs Golden, delivered as a business ERP and subsequently maintained.", responsibilities: ["Full-stack application development.", "Role-based application workflows for management, employees, accounting, HR and administrative users.", "Operational dashboards and reporting workflows.", "PDF report and document-generation workflows.", "Deployment, maintenance and continued development."], architecture: "Next.js application with Auth.js authentication, TanStack Query and Axios for data workflows, Prisma ORM and PostgreSQL. PDF reporting is handled through Puppeteer.", completedWork: ["Delivered and deployed application.", "Core role-specific business workflows used in client operations.", "Reporting and PDF document-generation capabilities."], remainingWork: ["Some client requirements remain unfinished and are handled through continued maintenance or further development."], technologies: ["Next.js", "TypeScript", "Auth.js", "TanStack Query", "Axios", "Prisma", "PostgreSQL", "Puppeteer", "Shadcn UI", "Tailwind CSS"], highlights: ["Client-delivered ERP", "Role-based workflows", "Operational reporting", "PDF report generation", "Ongoing maintenance"], githubUrl: "https://github.com/EzechielKiregha/Intelligent-ERP-System-for-Lachs-Golden.git", projectUrl: "https://intelligent-erp-system-for-lachs-go.vercel.app/", coverImageUrl: projectImage("inteligent-erp.png"), featured: true, position: 1, tags: ["ERP", "Business Management", "Reporting"] },
+    { name: "KAMEGA Shop — BOUTIQUE KAMEGA", slug: "kamega-shop", period: "May – June 2026", role: "Full-Stack Developer", lifecycleStatus: "LIVE", engagementType: "CLIENT_PROJECT", industry: "Retail / E-commerce", summary: "A retail platform for BOUTIQUE KAMEGA that connects an online shop with the tools used to run in-store sales. The website is live and delivered to the business, with real users or transactions. Its POS, administration and reporting capabilities are implemented, while development continues.", challenge: "Online and in-store retail activity need to work together so the business can manage products, sales and customer activity through connected workflows.", context: "Retail e-commerce and POS for a clothing and footwear business.", responsibilities: ["Full-stack development across the storefront and back-office application.", "POS functionality and sales workflows.", "Order and receipt workflows.", "Administration and reporting functionality."], architecture: "Next.js and TypeScript application backed by PostgreSQL and Prisma, with client-side data fetching, state management and validation for retail workflows.", completedWork: ["Live online storefront delivered to the business.", "POS functionality implemented.", "Administration and reporting functionality implemented.", "Real users or transactions on the deployed platform."], remainingWork: ["Further development is ongoing."], technologies: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Axios", "TanStack Query", "Zustand", "Zod", "Shadcn UI", "Tailwind CSS", "Vercel Blob"], highlights: ["Retail e-commerce", "Point of sale", "Order and receipt workflows", "Administration", "Reporting"], projectUrl: "https://kamega-shop.vercel.app/", coverImageUrl: projectImage("kamega-shop.png"), featured: true, position: 2, tags: ["Retail", "E-commerce", "Point of Sale"] },
+    { name: "Beauty Nails Salon Management System", slug: "beauty-nails", period: "February 2025 – August 2026", role: "Full-Stack Developer", lifecycleStatus: "LIVE", engagementType: "CLIENT_PROJECT", industry: "Salon Management", summary: "A salon-management application developed as an AUCA academic project and for a salon client in Goma, DRC. The system supports the day-to-day work of a salon through service, appointment and role-specific management workflows. It has been delivered and is operational.", challenge: "A salon needs more than a simple booking page: its services, appointments, clients, workers and administrative tasks need to be managed as part of daily operations.", context: "AUCA academic project and client implementation for a salon in Goma, Democratic Republic of the Congo.", responsibilities: ["Full-stack application development and maintenance.", "Client, worker and administrator workflows.", "Salon services and appointment-management workflows."], architecture: "Next.js and TypeScript application using PostgreSQL and Prisma, with TanStack Query and Axios for application data workflows.", completedWork: ["Delivered salon-management application.", "Operational client, worker and administrator workflows.", "Service and appointment-management functionality."], technologies: ["Next.js", "TypeScript", "TanStack Query", "PostgreSQL", "Prisma", "Axios"], highlights: ["Salon operations", "Service management", "Appointment workflows", "Client and worker roles"], projectUrl: "http://beauty-nails-salon.vercel.app/", coverImageUrl: projectImage("beauty-nails.png"), featured: true, position: 3, tags: ["Salon Management", "Appointments", "Business Operations"] },
+    { name: "K-Corp E-Learning Platform", slug: "k-corp-elearning", period: "Deployed 16 July 2024", role: "Sole Developer", lifecycleStatus: "LIVE", engagementType: "INDEPENDENT_PROJECT", industry: "E-learning / SaaS", summary: "A learning platform built to connect students, instructors and institutions. I developed and deployed the application as a solo developer, including subscription management and institution/student workflows. The site remains publicly accessible, although the project is no longer actively maintained.", challenge: "Connecting students, instructors and institutions through a learning platform with account privileges, course workflows and subscription management.", context: "ALX foundation / portfolio project; developed independently as the sole developer.", constraints: ["The project evolved from an initial Django setup to a Next.js, Prisma and PostgreSQL implementation."], responsibilities: ["Sole developer across the frontend and backend application.", "Authentication and account privileges.", "Subscription management and Stripe integration.", "Institution and student management workflows.", "Course management, learning progress and certification workflows."], architecture: "Next.js application with Prisma and PostgreSQL, Clerk authentication and Stripe subscription management.", decisions: [{ title: "Application and data-layer evolution", detail: "The project moved from an initial Django setup to a Next.js application using Prisma and PostgreSQL for its application data layer." }], completedWork: ["Course management.", "Learning progress tracking.", "Certification workflows.", "Institution and student management.", "Subscription management."], remainingWork: ["The platform remains accessible but is no longer actively maintained."], technologies: ["Next.js", "Stripe", "PostgreSQL", "Prisma", "Clerk"], highlights: ["Solo-developed platform", "Course management", "Institution and student workflows", "Subscription management"], githubUrl: "https://github.com/EzechielKiregha/k-corp-elearning", projectUrl: "https://k-corp-elearning.vercel.app/", coverImageUrl: projectImage("e-learning.png"), featured: true, position: 4, tags: ["Education", "E-learning", "Subscriptions"] },
+    { name: "GalacTicket", slug: "galacticket", period: "2023", role: "Backend Developer", lifecycleStatus: "ACADEMIC_PROTOTYPE", engagementType: "ACADEMIC_PROJECT", industry: "Academic Project", summary: "An event-ticketing and management project exploring ticket sales, seat selection, QR-code validation and event-capacity workflows.", context: "Earlier academic software project.", technologies: ["Spring Boot", "Node.js", "PostgreSQL", "Motion", "MTN"], highlights: ["QR-code validation", "Seat selection", "Event capacity"], githubUrl: "https://github.com/EzechielKiregha/GalacTicket-UI.git", featured: false, position: 5, tags: ["Tickets", "Events", "Academic"] },
+    { name: "Empower Your Mind", slug: "empower-your-mind", period: "2023", role: "Full-Stack Developer", lifecycleStatus: "ARCHIVED_PROJECT", engagementType: "ARCHIVED_PROJECT", industry: "Wellbeing Platform Prototype", summary: "An earlier wellbeing and mental-health consultation platform concept exploring access to support, therapist-related workflows and a supportive online community. It is presented as a software project, not as a clinically validated health product or diagnostic tool.", context: "Earlier project retained in the portfolio archive.", technologies: ["Spring Boot", "Next.js", "TypeScript", "MySQL", "React", "Docker"], highlights: ["Consultation workflows", "Wellbeing support concept", "Web application"], githubUrl: "https://github.com/EzechielKiregha/Mental-health-consultation-system.git", projectUrl: "https://mental-health-consultation-system.vercel.app/", coverImageUrl: projectImage("mental-health.png"), featured: false, position: 6, tags: ["Wellbeing", "Archived", "Prototype"] },
+    { name: "Travel Management System", slug: "travel-management", period: "Earlier academic project", role: "Backend Developer", lifecycleStatus: "ACADEMIC_PROTOTYPE", engagementType: "ACADEMIC_PROJECT", industry: "Academic Project", summary: "An academic travel-management application exploring booking, expense tracking and approval workflows.", context: "Earlier academic software project.", technologies: ["Java", "Swing", "PostgreSQL"], highlights: ["Travel booking", "Expense tracking", "Approval workflows"], githubUrl: "https://github.com/EzechielKiregha/TravelMngtClient24673.git", featured: false, position: 7, tags: ["Travel", "Academic", "Bookings"] },
+    { name: "Airbnb Clone", slug: "airbnb-clone", period: "2022", role: "Full-Stack Developer", lifecycleStatus: "ACADEMIC_PROTOTYPE", engagementType: "ACADEMIC_PROJECT", industry: "Marketplace", summary: "A full-stack property-rental application built as an early project, with property listings, booking workflows and host-facing functionality.", context: "Earlier academic software project.", technologies: ["Python", "Flask", "JavaScript", "jQuery", "FileStorage", "DBStorage"], highlights: ["Property listings", "Booking workflows", "Host management"], githubUrl: "https://github.com/EzechielKiregha/AirBnB_clone_v4.git", featured: false, position: 8, tags: ["Property Rental", "Marketplace", "Academic"] },
+    { name: "Smart Home Energy System", slug: "smart-home-energy-system", period: "Earlier project", role: "Project archive entry", lifecycleStatus: "ARCHIVED_PROJECT", engagementType: "ARCHIVED_PROJECT", industry: "Project Archive", summary: "An earlier project from my development journey, retained in the archive. The public entry is intentionally limited to the project name rather than claiming features or technical details that are not documented here.", context: "Earlier project retained in the portfolio archive.", technologies: [], highlights: [], featured: false, position: 9, tags: ["Smart Home", "Archived"] },
   ];
-  for (const [name, slug, industry, summary] of projects) {
-    const exists = await prisma.project.findUnique({ where: { slug } });
-    if (!exists) await prisma.project.create({ data: { name, slug, industry, summary, status: "DRAFT", technologies: [], images: [], outcomes: [] } });
+
+  const placeholderSummaries = new Set([
+    "A draft marketplace case study pending client-approved presentation details.",
+    "A draft commerce case study pending approved client information.",
+    "A draft operations case study pending approved implementation information.",
+    "A draft application case study pending owner-approved content.",
+  ]);
+  for (const project of projects) {
+    const existing = await prisma.project.findUnique({ where: { slug: project.slug }, include: { tags: true } });
+    const { tags, ...projectData } = project;
+    if (!existing) {
+      await prisma.project.create({ data: { ...projectData, status: "PUBLISHED", implementation: projectData.completedWork ? projectData.completedWork.join("\n") : null, images: projectData.coverImageUrl ? [projectData.coverImageUrl] : [], gallery: [], outcomes: [], tags: { connectOrCreate: tags.map((name) => ({ where: { name }, create: { name } })) } } });
+    } else if (placeholderSummaries.has(existing.summary)) {
+      await prisma.project.update({ where: { id: existing.id }, data: { ...projectData, status: "PUBLISHED", implementation: projectData.completedWork ? projectData.completedWork.join("\n") : null, images: projectData.coverImageUrl ? [projectData.coverImageUrl] : [], gallery: [], outcomes: [], tags: { set: [], connectOrCreate: tags.map((name) => ({ where: { name }, create: { name } })) } } });
+    }
+  }
+
+  const uruti = await prisma.project.findFirst({ where: { slug: "uruti-hub" } });
+  if (uruti) {
+    await prisma.project.update({ where: { id: uruti.id }, data: { status: "ARCHIVED", lifecycleStatus: "ARCHIVED_PROJECT", engagementType: "ARCHIVED_PROJECT" } });
+  }
+
+  const products = [];
+  for (const product of products) {
+    const existing = await prisma.product.findUnique({ where: { slug: product.slug } });
+    if (!existing) await prisma.product.create({ data: product });
+  }
+
+  const jobs = [];
+  for (const job of jobs) {
+    const existing = await prisma.job.findUnique({ where: { slug: job.slug } });
+    if (!existing) await prisma.job.create({ data: job });
   }
 
   console.log("Kiregha CMS seed complete.");

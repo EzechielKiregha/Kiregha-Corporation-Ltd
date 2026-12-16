@@ -11,6 +11,8 @@ import {
   savePageAction,
   savePageSectionAction,
   saveProcessStepAction,
+  saveProductAction,
+  saveJobAction,
   saveProjectAction,
   saveSettingsAction,
   saveTeamMemberAction,
@@ -27,6 +29,8 @@ const labels: Record<string, { title: string; description: string }> = {
   pages: { title: "Pages", description: "Edit page metadata, publication and structured sections." },
   elements: { title: "Elements", description: "Create and maintain periodic service elements." },
   projects: { title: "Projects", description: "Manage case studies and their publication state." },
+  products: { title: "Products", description: "Manage owned and partner products, media and publication." },
+  jobs: { title: "Dev Jobs", description: "Manage genuine vacancies, deadlines and application details." },
   enquiries: { title: "Enquiries", description: "Review and update private project submissions." },
   navigation: { title: "Navigation", description: "Manage public navigation items and calls to action." },
   media: { title: "Media", description: "Upload and manage approved website media." },
@@ -148,6 +152,44 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
             <summary><b>{item.symbol}</b> {item.title}<span>{item.status}</span></summary>
             <ElementForm item={item} />
             <DeleteForm entity="element" id={item.id} />
+          </details>
+        ))}
+      </>
+    );
+  }
+
+  if (section === "products") {
+    const records = await db.product.findMany({ orderBy: [{ position: "asc" }, { updatedAt: "desc" }] });
+    return (
+      <>
+        <SectionHeading {...label} />
+        <h2 className="admin-section-title">Create product</h2>
+        <ProductForm />
+        <h2 className="admin-section-title">Products · {records.length}</h2>
+        {records.map((item) => (
+          <details className="admin-record" key={item.id}>
+            <summary>{item.name}<span>{item.source} · {item.status}</span></summary>
+            <ProductForm item={item} />
+            <DeleteForm entity="product" id={item.id} />
+          </details>
+        ))}
+      </>
+    );
+  }
+
+  if (section === "jobs") {
+    const records = await db.job.findMany({ orderBy: [{ position: "asc" }, { updatedAt: "desc" }] });
+    return (
+      <>
+        <SectionHeading {...label} />
+        <h2 className="admin-section-title">Create vacancy</h2>
+        <JobForm />
+        <h2 className="admin-section-title">Jobs · {records.length}</h2>
+        {records.map((item) => (
+          <details className="admin-record" key={item.id}>
+            <summary>{item.title}<span>{item.status} · {item.department ?? "General"}</span></summary>
+            <JobForm item={item} />
+            <DeleteForm entity="job" id={item.id} />
           </details>
         ))}
       </>
@@ -375,6 +417,80 @@ function ElementForm({ item }: { item?: Awaited<ReturnType<typeof db.elementServ
   );
 }
 
+function ProductForm({ item }: { item?: Awaited<ReturnType<typeof db.product.findFirst>> }) {
+  return (
+    <AdminActionForm action={saveProductAction} className="admin-form-grid">
+      {item ? <input type="hidden" name="id" value={item.id} /> : null}
+      <Field label="Product name" name="name" defaultValue={item?.name} required />
+      <Field label="Slug" name="slug" defaultValue={item?.slug} required />
+      <label className="admin-field"><span>Source</span><select name="source" defaultValue={item?.source ?? "KIREGHA"}>
+        <option value="KIREGHA">Kiregha-owned</option><option value="SPONSOR_COLLAB">Sponsor or collaboration</option>
+      </select></label>
+      <Field label="Category" name="category" defaultValue={item?.category} />
+      <Field label="Tagline" name="tagline" defaultValue={item?.tagline} />
+      <Area label="Summary" name="summary" defaultValue={item?.summary} />
+      <Area label="Description" name="description" defaultValue={item?.description} />
+      <Area label="Intended audience" name="targetAudience" defaultValue={item?.targetAudience} />
+      <Area label="Features (one per line)" name="features" defaultValue={item?.features.join("\n")} />
+      <Area label="Benefits (one per line)" name="benefits" defaultValue={item?.benefits.join("\n")} />
+      <Area label="Technologies (one per line)" name="technologies" defaultValue={item?.technologies.join("\n")} />
+      <Field label="Partner name" name="partnerName" defaultValue={item?.partnerName} />
+      <Field label="Partner website" name="partnerWebsite" defaultValue={item?.partnerWebsite} />
+      <Field label="Relationship label" name="relationshipLabel" defaultValue={item?.relationshipLabel} />
+      <Field label="Logo URL" name="logoUrl" defaultValue={item?.logoUrl} />
+      <Field label="Cover image URL" name="coverImageUrl" defaultValue={item?.coverImageUrl} />
+      <Area label="Gallery URLs (one per line)" name="gallery" defaultValue={item?.gallery.join("\n")} />
+      <Field label="Product URL" name="productUrl" defaultValue={item?.productUrl} />
+      <Field label="Demo URL" name="demoUrl" defaultValue={item?.demoUrl} />
+      <Field label="Pricing label" name="pricingLabel" defaultValue={item?.pricingLabel} />
+      <Field label="Call-to-action label" name="ctaLabel" defaultValue={item?.ctaLabel} />
+      <Field label="Call-to-action URL" name="ctaUrl" defaultValue={item?.ctaUrl} />
+      <StatusField defaultValue={item?.status ?? "DRAFT"} />
+      <Field label="Display order" name="position" type="number" defaultValue={item?.position ?? 0} />
+      <Field label="SEO title" name="seoTitle" defaultValue={item?.seoTitle} />
+      <Area label="SEO description" name="seoDescription" defaultValue={item?.seoDescription} />
+      <Field label="Open Graph image" name="ogImage" defaultValue={item?.ogImage} />
+      <div className="admin-check-row"><Check label="Visible" name="visible" defaultChecked={item?.visible ?? true} /><Check label="Featured" name="featured" defaultChecked={item?.featured} /><Check label="No index" name="noIndex" defaultChecked={item?.noIndex} /></div>
+    </AdminActionForm>
+  );
+}
+
+function JobForm({ item }: { item?: Awaited<ReturnType<typeof db.job.findFirst>> }) {
+  return (
+    <AdminActionForm action={saveJobAction} className="admin-form-grid">
+      {item ? <input type="hidden" name="id" value={item.id} /> : null}
+      <Field label="Job title" name="title" defaultValue={item?.title} required />
+      <Field label="Slug" name="slug" defaultValue={item?.slug} required />
+      <Field label="Department" name="department" defaultValue={item?.department} />
+      <Field label="Position level" name="positionLevel" defaultValue={item?.positionLevel} />
+      <Field label="Employment type" name="employmentType" defaultValue={item?.employmentType} />
+      <Field label="Workplace type" name="workplaceType" defaultValue={item?.workplaceType} />
+      <Field label="Location" name="location" defaultValue={item?.location} />
+      <Field label="Experience level" name="experienceLevel" defaultValue={item?.experienceLevel} />
+      <Field label="Positions available" name="positionsAvailable" type="number" defaultValue={item?.positionsAvailable ?? 1} />
+      <Area label="Summary" name="summary" defaultValue={item?.summary} />
+      <Area label="Description" name="description" defaultValue={item?.description} />
+      <Area label="Responsibilities (one per line)" name="responsibilities" defaultValue={item?.responsibilities.join("\n")} />
+      <Area label="Requirements (one per line)" name="requirements" defaultValue={item?.requirements.join("\n")} />
+      <Area label="Preferred qualifications (one per line)" name="preferredQualifications" defaultValue={item?.preferredQualifications.join("\n")} />
+      <Area label="Skills (one per line)" name="skills" defaultValue={item?.skills.join("\n")} />
+      <Area label="Benefits (one per line)" name="benefits" defaultValue={item?.benefits.join("\n")} />
+      <Field label="Salary range" name="salaryRange" defaultValue={item?.salaryRange} />
+      <Field label="Application deadline" name="applicationDeadline" type="datetime-local" defaultValue={item?.applicationDeadline ? item.applicationDeadline.toISOString().slice(0,16) : ""} />
+      <Field label="Application email" name="applicationEmail" type="email" defaultValue={item?.applicationEmail} />
+      <Field label="Application URL" name="applicationUrl" defaultValue={item?.applicationUrl} />
+      <Area label="Application instructions" name="applicationInstructions" defaultValue={item?.applicationInstructions} />
+      <label className="admin-field"><span>Job status</span><select name="status" defaultValue={item?.status ?? "DRAFT"}>
+        <option value="DRAFT">Draft</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option><option value="ARCHIVED">Archived</option>
+      </select></label>
+      <Field label="Display order" name="position" type="number" defaultValue={item?.position ?? 0} />
+      <Field label="SEO title" name="seoTitle" defaultValue={item?.seoTitle} />
+      <Area label="SEO description" name="seoDescription" defaultValue={item?.seoDescription} />
+      <Check label="Featured" name="featured" defaultChecked={item?.featured} />
+    </AdminActionForm>
+  );
+}
+
 function ProjectForm({ item }: { item?: Awaited<ReturnType<typeof db.project.findFirst>> & { tags: { name: string }[] } }) {
   return (
     <AdminActionForm action={saveProjectAction} className="admin-form-grid">
@@ -383,15 +499,35 @@ function ProjectForm({ item }: { item?: Awaited<ReturnType<typeof db.project.fin
       <Field label="Slug" name="slug" defaultValue={item?.slug} required />
       <Field label="Client (approved only)" name="client" defaultValue={item?.client} />
       <Field label="Industry" name="industry" defaultValue={item?.industry} />
+      <Field label="Period" name="period" defaultValue={item?.period} />
+      <Field label="Role" name="role" defaultValue={item?.role} />
+      <label className="admin-field"><span>Lifecycle status</span><select name="lifecycleStatus" defaultValue={item?.lifecycleStatus ?? "CONCEPT"}>
+        <option value="LIVE">Live</option><option value="DELIVERED">Delivered</option><option value="IN_DEVELOPMENT">In development</option><option value="ACADEMIC_PROTOTYPE">Academic prototype</option><option value="ARCHIVED_PROJECT">Archived project</option><option value="CONCEPT">Concept</option>
+      </select></label>
+      <label className="admin-field"><span>Engagement type</span><select name="engagementType" defaultValue={item?.engagementType ?? "INDEPENDENT_PROJECT"}>
+        <option value="CLIENT_PROJECT">Client project</option><option value="COLLABORATIVE_PROJECT">Collaborative project</option><option value="INDEPENDENT_PROJECT">Independent project</option><option value="ACADEMIC_PROJECT">Academic project</option><option value="ARCHIVED_PROJECT">Archived project</option>
+      </select></label>
       <Area label="Summary" name="summary" defaultValue={item?.summary} required />
       <Area label="Challenge" name="challenge" defaultValue={item?.challenge} />
       <Area label="Solution" name="solution" defaultValue={item?.solution} />
       <Area label="Implementation" name="implementation" defaultValue={item?.implementation} />
+      <Area label="Context" name="context" defaultValue={item?.context} />
+      <Area label="Constraints (one per line)" name="constraints" defaultValue={item?.constraints.join("\n")} />
+      <Area label="Responsibilities (one per line)" name="responsibilities" defaultValue={item?.responsibilities.join("\n")} />
+      <Area label="Architecture" name="architecture" defaultValue={item?.architecture} />
+      <Area label="Implementation steps (one per line)" name="implementationSteps" defaultValue={item?.implementationSteps.join("\n")} />
+      <Area label="Completed work (one per line)" name="completedWork" defaultValue={item?.completedWork.join("\n")} />
+      <Area label="Remaining work (one per line)" name="remainingWork" defaultValue={item?.remainingWork.join("\n")} />
+      <Area label="Lessons (one per line)" name="lessons" defaultValue={item?.lessons.join("\n")} />
+      <Area label="Highlights (one per line)" name="highlights" defaultValue={item?.highlights.join("\n")} />
       <Area label="Technologies (one per line)" name="technologies" defaultValue={item?.technologies.join("\n")} />
       <Area label="Image URLs (one per line)" name="images" defaultValue={item?.images.join("\n")} />
       <Area label="Verified outcomes (one per line)" name="outcomes" defaultValue={item?.outcomes.join("\n")} />
       <Area label="Tags (one per line)" name="tags" defaultValue={item?.tags.map((tag) => tag.name).join("\n")} />
       <Field label="Project URL" name="projectUrl" defaultValue={item?.projectUrl} />
+      <Field label="GitHub URL" name="githubUrl" defaultValue={item?.githubUrl} />
+      <Field label="Cover image URL" name="coverImageUrl" defaultValue={item?.coverImageUrl} />
+      <Area label="Gallery URLs (one per line)" name="gallery" defaultValue={item?.gallery.join("\n")} />
       <Field label="SEO title" name="seoTitle" defaultValue={item?.seoTitle} />
       <Area label="SEO description" name="seoDescription" defaultValue={item?.seoDescription} />
       <Field label="Display order" name="position" type="number" defaultValue={item?.position ?? 0} />
@@ -427,7 +563,7 @@ function PageSectionForm({ pageId, section }: {
       <input type="hidden" name="pageId" value={pageId} />
       {section ? <input type="hidden" name="id" value={section.id} /> : null}
       <label className="admin-field"><span>Section type</span><select name="type" defaultValue={section?.type ?? "RichText"}>
-        {["Hero", "RichText", "Stats", "Marquee", "ElementGrid", "Process", "ProjectGrid", "FeatureGrid", "TeamGrid", "Testimonials", "CTA", "FAQ", "Contact"].map((type) => <option key={type}>{type}</option>)}
+        {["Hero", "RichText", "Stats", "Marquee", "ElementGrid", "Process", "ProjectGrid", "FeatureGrid", "TeamGrid", "Testimonials", "CTA", "FAQ", "Contact", "ProductGrid", "PartnerProductGrid", "CompanyProductGrid", "JobList"].map((type) => <option key={type}>{type}</option>)}
       </select></label>
       <Field label="Internal section name" name="title" defaultValue={section?.title} />
       <Field label="Eyebrow" name="eyebrow" defaultValue={section ? contentString(section.content, "eyebrow") : ""} />
@@ -450,7 +586,8 @@ function NavigationForm({ item }: { item?: Awaited<ReturnType<typeof db.navigati
       <Field label="Label" name="label" defaultValue={item?.label} required />
       <Field label="URL path" name="href" defaultValue={item?.href} required />
       <Field label="Order" name="position" type="number" defaultValue={item?.position ?? 0} />
-      <div className="admin-check-row"><Check label="Enabled" name="enabled" defaultChecked={item?.enabled ?? true} /><Check label="CTA style" name="isCta" defaultChecked={item?.isCta} /></div>
+      <Field label="Parent item ID (leave blank for top level)" name="parentId" defaultValue={item?.parentId} />
+      <div className="admin-check-row"><Check label="Enabled" name="enabled" defaultChecked={item?.enabled ?? true} /><Check label="CTA style" name="isCta" defaultChecked={item?.isCta} /><Check label="Open in new tab" name="openInNewTab" defaultChecked={item?.openInNewTab} /></div>
     </AdminActionForm>
   );
 }

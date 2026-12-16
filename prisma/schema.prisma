@@ -17,6 +17,35 @@ enum PublishStatus {
   ARCHIVED
 }
 
+enum ProjectLifecycleStatus {
+  LIVE
+  DELIVERED
+  IN_DEVELOPMENT
+  ACADEMIC_PROTOTYPE
+  ARCHIVED_PROJECT
+  CONCEPT
+}
+
+enum ProjectEngagementType {
+  CLIENT_PROJECT
+  COLLABORATIVE_PROJECT
+  INDEPENDENT_PROJECT
+  ACADEMIC_PROJECT
+  ARCHIVED_PROJECT
+}
+
+enum ProductSource {
+  KIREGHA
+  SPONSOR_COLLAB
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
 enum ContactStatus {
   NEW
   CONTACTED
@@ -127,12 +156,18 @@ model PageSection {
 }
 
 model NavigationItem {
-  id       String  @id @default(cuid())
-  label    String
-  href     String
-  position Int     @default(0)
-  enabled  Boolean @default(true)
-  isCta    Boolean @default(false)
+  id          String           @id @default(cuid())
+  label       String
+  href        String
+  position    Int              @default(0)
+  enabled     Boolean          @default(true)
+  isCta       Boolean          @default(false)
+  openInNewTab Boolean         @default(false)
+  parentId    String?
+  parent      NavigationItem?  @relation("NavigationChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children    NavigationItem[] @relation("NavigationChildren")
+
+  @@index([parentId, position])
 }
 
 model ElementService {
@@ -167,31 +202,123 @@ model ProjectTag {
 }
 
 model Project {
-  id          String        @id @default(cuid())
-  name        String
-  slug        String        @unique
-  client      String?
-  industry    String?
-  summary     String
-  challenge   String?
-  solution    String?
-  implementation String?
-  technologies String[]
-  images      String[]
-  outcomes    String[]
-  projectUrl  String?
-  status      PublishStatus @default(DRAFT)
-  featured    Boolean       @default(false)
-  position    Int           @default(0)
-  tags        ProjectTag[]
-  seoTitle    String?
-  seoDescription String?
-  ogImage     String?
-  noIndex     Boolean       @default(false)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id                 String                    @id @default(cuid())
+  name               String
+  slug               String                    @unique
+  client             String?
+  industry           String?
+  summary            String
+  challenge          String?
+  solution           String?
+  implementation     String?
+  period             String?
+  role               String?
+  lifecycleStatus    ProjectLifecycleStatus    @default(CONCEPT)
+  engagementType     ProjectEngagementType     @default(INDEPENDENT_PROJECT)
+  context            String?
+  constraints        String[]                  @default([])
+  responsibilities    String[]                  @default([])
+  architecture       String?
+  decisions          Json                      @default("[]")
+  implementationSteps String[]                 @default([])
+  completedWork      String[]                  @default([])
+  remainingWork      String[]                  @default([])
+  lessons            String[]                  @default([])
+  highlights         String[]                  @default([])
+  githubUrl          String?
+  coverImageUrl      String?
+  gallery            String[]                  @default([])
+  technologies       String[]                  @default([])
+  images             String[]                  @default([])
+  outcomes           String[]                  @default([])
+  projectUrl         String?
+  status             PublishStatus             @default(DRAFT)
+  featured           Boolean                   @default(false)
+  position           Int                       @default(0)
+  tags               ProjectTag[]
+  seoTitle           String?
+  seoDescription     String?
+  ogImage            String?
+  noIndex            Boolean                   @default(false)
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
 
   @@index([status, featured, position])
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  name           String
+  slug           String        @unique
+  source         ProductSource
+  category       String?
+  tagline        String?
+  summary        String?
+  description     String?
+  targetAudience String?
+  features       String[]      @default([])
+  benefits       String[]      @default([])
+  technologies   String[]      @default([])
+  partnerName    String?
+  partnerWebsite String?
+  relationshipLabel String?
+  logoUrl        String?
+  coverImageUrl  String?
+  gallery        String[]      @default([])
+  productUrl     String?
+  demoUrl        String?
+  pricingLabel   String?
+  ctaLabel       String?
+  ctaUrl         String?
+  status         PublishStatus @default(DRAFT)
+  visible        Boolean       @default(true)
+  featured       Boolean       @default(false)
+  position       Int           @default(0)
+  seoTitle       String?
+  seoDescription String?
+  ogImage        String?
+  noIndex        Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, visible, featured, position])
+  @@index([source])
+}
+
+model Job {
+  id                      String    @id @default(cuid())
+  title                   String
+  slug                    String    @unique
+  department              String?
+  positionLevel           String?
+  employmentType          String?
+  workplaceType           String?
+  location                String?
+  experienceLevel         String?
+  positionsAvailable      Int       @default(1)
+  summary                 String?
+  description             String?
+  responsibilities        String[]  @default([])
+  requirements            String[]  @default([])
+  preferredQualifications String[]  @default([])
+  skills                  String[]  @default([])
+  benefits                String[]  @default([])
+  salaryRange             String?
+  applicationDeadline     DateTime?
+  applicationEmail        String?
+  applicationUrl          String?
+  applicationInstructions String?
+  status                  JobStatus @default(DRAFT)
+  featured                Boolean   @default(false)
+  position                Int       @default(0)
+  seoTitle                String?
+  seoDescription          String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([status, featured, position])
+  @@index([department])
+  @@index([applicationDeadline])
 }
 
 model ProcessStep {

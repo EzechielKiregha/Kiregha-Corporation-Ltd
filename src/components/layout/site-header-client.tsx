@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
 import { Logo } from "./logo";
 
-type NavItem = { label: string; href: string; isCta: boolean };
+type NavItem = { label: string; href: string; isCta: boolean; openInNewTab?: boolean; parentId?: string | null; children?: NavItem[] };
 type ElementItem = { symbol: string; elementName: string; atomicNumber: number; slug: string };
 type ProjectItem = { name: string; slug: string; industry: string | null };
 const fallbackElements = [
@@ -60,7 +60,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
         <Logo />
         <nav className="desktop-nav" aria-label="Primary navigation">
           {links.map((item) => {
-            const hasMenu = ["/elements", "/work", "/process", "/about"].includes(item.href);
+            const hasMenu = Boolean(item.children?.length) || ["/elements", "/work", "/process", "/about"].includes(item.href);
             return (
               <div
                 className="nav-item"
@@ -93,7 +93,15 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
                 ) : null}
                 {hasMenu && activeMenu === item.href ? (
                   <div className="nav-mega" id={`nav-menu-${item.href.slice(1)}`}>
-                    {item.href === "/elements" ? (
+                    {item.children?.length ? (
+                      <>
+                        {item.children.map((child) => (
+                          <Link href={child.href} target={child.openInNewTab ? "_blank" : undefined} rel={child.openInNewTab ? "noreferrer" : undefined} key={child.href}>
+                            <b>{child.label}</b><span>{child.href}</span>
+                          </Link>
+                        ))}
+                      </>
+                    ) : item.href === "/elements" ? (
                       <>
                         <div className="nav-mega-grid">
                           {elementItems.slice(0, 8).map((element) => (
@@ -133,7 +141,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
       {open ? (
         <nav className="mobile-nav" aria-label="Mobile navigation">
           {items.map((item) => {
-            const hasMenu = ["/elements", "/work", "/process", "/about"].includes(item.href);
+            const hasMenu = Boolean(item.children?.length) || ["/elements", "/work", "/process", "/about"].includes(item.href);
             const expanded = mobileActiveMenu === item.href;
             return (
               <div className="mobile-nav-item" key={item.href}>
@@ -154,7 +162,13 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
                 </div>
                 {hasMenu && expanded ? (
                   <div className="mobile-nav-submenu" id={`mobile-nav-menu-${item.href.slice(1)}`}>
-                    {item.href === "/elements" ? (
+                    {item.children?.length ? (
+                      <>
+                        {item.children.map((child) => (
+                          <Link href={child.href} target={child.openInNewTab ? "_blank" : undefined} rel={child.openInNewTab ? "noreferrer" : undefined} onClick={closeMobileNav} key={child.href}>{child.label}</Link>
+                        ))}
+                      </>
+                    ) : item.href === "/elements" ? (
                       <>
                         {elementItems.slice(0, 8).map((element) => (
                           <Link href={`/elements/${element.slug}`} key={element.slug} onClick={closeMobileNav}>

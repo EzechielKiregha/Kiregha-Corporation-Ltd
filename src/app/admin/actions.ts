@@ -108,6 +108,159 @@ export async function saveElementAction(_: AdminActionState, data: FormData): Pr
   }, ["/admin/elements", "/elements", `/elements/${text(data, "slug")}`]);
 }
 
+export async function saveProductAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("Product", async () => {
+    const input = z.object({
+      name: z.string().trim().min(1).max(160),
+      slug: slugSchema,
+      source: z.enum(["KIREGHA", "SPONSOR_COLLAB"]),
+      category: z.string().nullable(),
+      tagline: z.string().max(300).nullable(),
+      summary: z.string().max(2000).nullable(),
+      description: z.string().max(10000).nullable(),
+      targetAudience: z.string().max(1000).nullable(),
+      features: z.array(z.string()),
+      benefits: z.array(z.string()),
+      technologies: z.array(z.string()),
+      partnerName: z.string().max(160).nullable(),
+      partnerWebsite: publicHrefSchema.nullable(),
+      relationshipLabel: z.string().max(300).nullable(),
+      logoUrl: publicHrefSchema.nullable(),
+      coverImageUrl: publicHrefSchema.nullable(),
+      gallery: z.array(publicHrefSchema),
+      productUrl: publicHrefSchema.nullable(),
+      demoUrl: publicHrefSchema.nullable(),
+      pricingLabel: z.string().max(200).nullable(),
+      ctaLabel: z.string().max(100).nullable(),
+      ctaUrl: publicHrefSchema.nullable(),
+      status: statusSchema,
+      visible: z.boolean(),
+      featured: z.boolean(),
+      position: z.coerce.number().int().min(0),
+      seoTitle: z.string().max(160).nullable(),
+      seoDescription: z.string().max(320).nullable(),
+      ogImage: publicHrefSchema.nullable(),
+      noIndex: z.boolean(),
+    }).superRefine((value, ctx) => {
+      if (value.source === "SPONSOR_COLLAB" && !value.partnerName) {
+        ctx.addIssue({ code: "custom", message: "Sponsor and collaboration products require a partner name." });
+      }
+    }).parse({
+      name: text(data, "name"),
+      slug: text(data, "slug"),
+      source: text(data, "source"),
+      category: optionalText(data, "category"),
+      tagline: optionalText(data, "tagline"),
+      summary: optionalText(data, "summary"),
+      description: optionalText(data, "description"),
+      targetAudience: optionalText(data, "targetAudience"),
+      features: lines(data, "features"),
+      benefits: lines(data, "benefits"),
+      technologies: lines(data, "technologies"),
+      partnerName: optionalText(data, "partnerName"),
+      partnerWebsite: optionalText(data, "partnerWebsite"),
+      relationshipLabel: optionalText(data, "relationshipLabel"),
+      logoUrl: optionalText(data, "logoUrl"),
+      coverImageUrl: optionalText(data, "coverImageUrl"),
+      gallery: lines(data, "gallery"),
+      productUrl: optionalText(data, "productUrl"),
+      demoUrl: optionalText(data, "demoUrl"),
+      pricingLabel: optionalText(data, "pricingLabel"),
+      ctaLabel: optionalText(data, "ctaLabel"),
+      ctaUrl: optionalText(data, "ctaUrl"),
+      status: text(data, "status"),
+      visible: data.get("visible") === "on",
+      featured: data.get("featured") === "on",
+      position: text(data, "position") || "0",
+      seoTitle: optionalText(data, "seoTitle"),
+      seoDescription: optionalText(data, "seoDescription"),
+      ogImage: optionalText(data, "ogImage"),
+      noIndex: data.get("noIndex") === "on",
+    });
+    if (input.status === "PUBLISHED" && input.source === "SPONSOR_COLLAB" && (!input.partnerName || !input.partnerWebsite)) {
+      throw new Error("Published sponsor and collaboration products require partner name and website.");
+    }
+    const id = text(data, "id");
+    const saved = id ? await db.product.update({ where: { id }, data: input }) : await db.product.create({ data: input });
+    return saved.id;
+  }, ["/admin/products", "/products", "/products/sponsors-collabs", "/products/from-us", `/products/${text(data, "slug")}`]);
+}
+
+export async function saveJobAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("Job", async () => {
+    const input = z.object({
+      title: z.string().trim().min(1).max(180),
+      slug: slugSchema,
+      department: z.string().nullable(),
+      positionLevel: z.string().nullable(),
+      employmentType: z.string().nullable(),
+      workplaceType: z.string().nullable(),
+      location: z.string().nullable(),
+      experienceLevel: z.string().nullable(),
+      positionsAvailable: z.coerce.number().int().min(1).max(1000),
+      summary: z.string().max(2000).nullable(),
+      description: z.string().max(10000).nullable(),
+      responsibilities: z.array(z.string()),
+      requirements: z.array(z.string()),
+      preferredQualifications: z.array(z.string()),
+      skills: z.array(z.string()),
+      benefits: z.array(z.string()),
+      salaryRange: z.string().nullable(),
+      applicationDeadline: z.date().nullable(),
+      applicationEmail: z.email().nullable(),
+      applicationUrl: publicHrefSchema.nullable(),
+      applicationInstructions: z.string().max(3000).nullable(),
+      status: z.enum(["DRAFT", "OPEN", "CLOSED", "ARCHIVED"]),
+      featured: z.boolean(),
+      position: z.coerce.number().int().min(0),
+      seoTitle: z.string().max(160).nullable(),
+      seoDescription: z.string().max(320).nullable(),
+    }).superRefine((value, ctx) => {
+      if (value.status === "OPEN") {
+        if (!value.department || !value.summary || !value.description || value.responsibilities.length === 0 || value.requirements.length === 0) {
+          ctx.addIssue({ code: "custom", message: "Open jobs require a department, summary, description, responsibilities and requirements." });
+        }
+        if (!value.applicationUrl && !value.applicationEmail) {
+          ctx.addIssue({ code: "custom", message: "Open jobs require an application URL or email." });
+        }
+        if (value.applicationDeadline && value.applicationDeadline.getTime() < Date.now()) {
+          ctx.addIssue({ code: "custom", message: "The application deadline cannot be in the past." });
+        }
+      }
+    }).parse({
+      title: text(data, "title"),
+      slug: text(data, "slug"),
+      department: optionalText(data, "department"),
+      positionLevel: optionalText(data, "positionLevel"),
+      employmentType: optionalText(data, "employmentType"),
+      workplaceType: optionalText(data, "workplaceType"),
+      location: optionalText(data, "location"),
+      experienceLevel: optionalText(data, "experienceLevel"),
+      positionsAvailable: text(data, "positionsAvailable") || "1",
+      summary: optionalText(data, "summary"),
+      description: optionalText(data, "description"),
+      responsibilities: lines(data, "responsibilities"),
+      requirements: lines(data, "requirements"),
+      preferredQualifications: lines(data, "preferredQualifications"),
+      skills: lines(data, "skills"),
+      benefits: lines(data, "benefits"),
+      salaryRange: optionalText(data, "salaryRange"),
+      applicationDeadline: optionalText(data, "applicationDeadline") ? new Date(text(data, "applicationDeadline")) : null,
+      applicationEmail: optionalText(data, "applicationEmail"),
+      applicationUrl: optionalText(data, "applicationUrl"),
+      applicationInstructions: optionalText(data, "applicationInstructions"),
+      status: text(data, "status"),
+      featured: data.get("featured") === "on",
+      position: text(data, "position") || "0",
+      seoTitle: optionalText(data, "seoTitle"),
+      seoDescription: optionalText(data, "seoDescription"),
+    });
+    const id = text(data, "id");
+    const saved = id ? await db.job.update({ where: { id }, data: input }) : await db.job.create({ data: input });
+    return saved.id;
+  }, ["/admin/jobs", "/dev-jobs", `/dev-jobs/${text(data, "slug")}`]);
+}
+
 export async function saveProjectAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
   return execute("Project", async () => {
     const input = z.object({
@@ -119,6 +272,23 @@ export async function saveProjectAction(_: AdminActionState, data: FormData): Pr
       challenge: z.string().nullable(),
       solution: z.string().nullable(),
       implementation: z.string().nullable(),
+      period: z.string().nullable(),
+      role: z.string().nullable(),
+      lifecycleStatus: z.enum(["LIVE", "DELIVERED", "IN_DEVELOPMENT", "ACADEMIC_PROTOTYPE", "ARCHIVED_PROJECT", "CONCEPT"]),
+      engagementType: z.enum(["CLIENT_PROJECT", "COLLABORATIVE_PROJECT", "INDEPENDENT_PROJECT", "ACADEMIC_PROJECT", "ARCHIVED_PROJECT"]),
+      context: z.string().nullable(),
+      constraints: z.array(z.string()),
+      responsibilities: z.array(z.string()),
+      architecture: z.string().nullable(),
+      decisions: z.any(),
+      implementationSteps: z.array(z.string()),
+      completedWork: z.array(z.string()),
+      remainingWork: z.array(z.string()),
+      lessons: z.array(z.string()),
+      highlights: z.array(z.string()),
+      githubUrl: publicHrefSchema.nullable(),
+      coverImageUrl: publicHrefSchema.nullable(),
+      gallery: z.array(publicHrefSchema),
       technologies: z.array(z.string()),
       images: z.array(publicHrefSchema),
       outcomes: z.array(z.string()),
@@ -139,6 +309,23 @@ export async function saveProjectAction(_: AdminActionState, data: FormData): Pr
       challenge: optionalText(data, "challenge"),
       solution: optionalText(data, "solution"),
       implementation: optionalText(data, "implementation"),
+      period: optionalText(data, "period"),
+      role: optionalText(data, "role"),
+      lifecycleStatus: text(data, "lifecycleStatus") || "CONCEPT",
+      engagementType: text(data, "engagementType") || "INDEPENDENT_PROJECT",
+      context: optionalText(data, "context"),
+      constraints: lines(data, "constraints"),
+      responsibilities: lines(data, "responsibilities"),
+      architecture: optionalText(data, "architecture"),
+      decisions: [],
+      implementationSteps: lines(data, "implementationSteps"),
+      completedWork: lines(data, "completedWork"),
+      remainingWork: lines(data, "remainingWork"),
+      lessons: lines(data, "lessons"),
+      highlights: lines(data, "highlights"),
+      githubUrl: optionalText(data, "githubUrl"),
+      coverImageUrl: optionalText(data, "coverImageUrl"),
+      gallery: lines(data, "gallery"),
       technologies: lines(data, "technologies"),
       images: lines(data, "images"),
       outcomes: lines(data, "outcomes"),
@@ -202,7 +389,7 @@ export async function savePageSectionAction(_: AdminActionState, data: FormData)
   return execute("PageSection", async () => {
     const input = z.object({
       pageId: z.string().min(1),
-      type: z.enum(["Hero", "RichText", "Stats", "Marquee", "ElementGrid", "Process", "ProjectGrid", "FeatureGrid", "TeamGrid", "Testimonials", "CTA", "FAQ", "Contact"]),
+      type: z.enum(["Hero", "RichText", "Stats", "Marquee", "ElementGrid", "Process", "ProjectGrid", "FeatureGrid", "TeamGrid", "Testimonials", "CTA", "FAQ", "Contact", "ProductGrid", "PartnerProductGrid", "CompanyProductGrid", "JobList"]),
       title: z.string().nullable(),
       eyebrow: z.string().max(120),
       heading: z.string().max(500),
@@ -252,12 +439,16 @@ export async function saveNavigationAction(_: AdminActionState, data: FormData):
       position: z.coerce.number().int().min(0),
       enabled: z.boolean(),
       isCta: z.boolean(),
+      openInNewTab: z.boolean(),
+      parentId: z.string().nullable(),
     }).parse({
       label: text(data, "label"),
       href: text(data, "href"),
       position: text(data, "position") || "0",
       enabled: data.get("enabled") === "on",
       isCta: data.get("isCta") === "on",
+      openInNewTab: data.get("openInNewTab") === "on",
+      parentId: optionalText(data, "parentId"),
     });
     const id = text(data, "id");
     const item = id
@@ -442,6 +633,8 @@ export async function deleteRecordAction(_: AdminActionState, data: FormData): P
     switch (entity) {
       case "element": await db.elementService.delete({ where: { id } }); break;
       case "project": await db.project.delete({ where: { id } }); break;
+      case "product": await db.product.delete({ where: { id } }); break;
+      case "job": await db.job.delete({ where: { id } }); break;
       case "page": await db.page.delete({ where: { id } }); break;
       case "section": await db.pageSection.delete({ where: { id } }); break;
       case "navigation": await db.navigationItem.delete({ where: { id } }); break;
