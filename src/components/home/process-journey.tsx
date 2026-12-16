@@ -136,16 +136,9 @@ export function ProcessJourney({
   const stageCount = steps.length;
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start start", "end end"],
+    offset: ["start 80%", "end 20%"],
   });
   const segments = createStarSegments(stageCount);
-  const trackEnd = Math.max((stageCount - 1) / stageCount, 0.001);
-  const trackX = useTransform(
-    scrollYProgress,
-    [0, trackEnd],
-    ["0vw", `${-(stageCount - 1) * 100}vw`],
-    { clamp: true },
-  );
 
   if (stageCount === 0) {
     return (
@@ -162,10 +155,9 @@ export function ProcessJourney({
     <section
       className={`process-scroll-section${reducedMotion ? " is-reduced-motion" : ""}`}
       ref={sectionRef}
-      style={{ "--journey-height": `${stageCount + 1}00svh` } as React.CSSProperties}
       aria-labelledby="process-journey-heading"
     >
-      <div className="process-scroll-sticky">
+      <div className="process-journey-content">
         <header className="process-scroll-header">
           <div className="section-kicker">{eyebrow}</div>
           <h2 id="process-journey-heading">{heading}</h2>
@@ -184,10 +176,7 @@ export function ProcessJourney({
           ))}
         </svg>
 
-        <motion.div
-          className="process-horizontal-track"
-          style={{ x: reducedMotion ? 0 : trackX, width: `${stageCount * 100}vw` }}
-        >
+        <motion.div className="process-horizontal-track">
           {steps.map((step, index) => (
             <ProcessSlide
               key={step.id}
