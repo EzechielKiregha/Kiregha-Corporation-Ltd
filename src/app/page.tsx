@@ -1,13 +1,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { connection } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getCmsMetadata } from "@/components/public/cms-page";
 import { CountUp } from "@/components/motion/count-up";
-import { ProcessProgressLine, Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { ProcessJourney } from "@/components/home/process-journey";
 
 export const instant = false;
 export async function generateMetadata() {
@@ -161,29 +162,7 @@ export default async function Home() {
         }
 
         if (section.type === "Process") {
-          return (
-            <section className="section section-dark" key={section.id}>
-              <div className="section-kicker">{eyebrow}</div>
-              <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <Stagger className="process-grid process-journey-grid">
-                <ProcessProgressLine />
-                {processSteps.map((step) => (
-                  <StaggerItem className="process-stage" key={step.id}>
-                  <article className="process-step">
-                    <div className="process-number">{step.number}</div><div className="process-orbit" aria-hidden="true" />
-                    <h3>{step.title}</h3><p>{step.description}</p>
-                  </article>
-                  </StaggerItem>
-                ))}
-                <StaggerItem className="process-finish-item">
-                  <div className="process-number">OUTCOME</div>
-                  <div className="process-finish-orbit"><Sparkles size={32} strokeWidth={1.5} /></div>
-                  <h3>Engineered. Delivered. Ready to evolve.</h3>
-                  <p>A purposeful foundation for what comes next.</p>
-                </StaggerItem>
-              </Stagger>
-            </section>
-          );
+          return <ProcessJourney key={section.id} eyebrow={eyebrow} heading={heading} body={body} steps={processSteps} />;
         }
 
         if (section.type === "ProjectGrid") {

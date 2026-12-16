@@ -43,14 +43,3 @@ export function Stagger({ children, className, role, "aria-label": ariaLabel }: 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
   return <motion.div className={className} variants={revealVariants} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>;
 }
-
-export function ProcessProgressLine() {
-  return (
-    <motion.div
-      className="process-journey-line"
-      aria-hidden="true"
-      variants={{ hidden: { scaleX: 0 }, visible: { scaleX: 1 } }}
-      transition={{ duration: 1.7, ease: [0.22, 1, 0.36, 1] }}
-    />
-  );
-}
