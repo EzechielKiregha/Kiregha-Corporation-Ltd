@@ -35,9 +35,13 @@ export default async function WorkPage() {
           </div>
         ) : (
           <div className="work-empty">
-            <span className="section-kicker">Our work is taking shape</span>
-            <h2>Case studies will appear here after they are approved for publication.</h2>
-            <p>We never publish client details or project outcomes without approval.</p>
+            <div className="work-empty-mark" aria-hidden="true"><span /></div>
+            <div>
+              <span className="section-kicker">Selected work</span>
+              <h2>Our next case study may be yours.</h2>
+              <p>We publish verified project outcomes only after approval. In the meantime, tell us what you are building and we will explore the right approach.</p>
+              <Link href="/contact" className="button button-primary">Discuss a project <ArrowUpRight size={15} /></Link>
+            </div>
           </div>
         )}
       </section>

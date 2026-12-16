@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -34,10 +35,10 @@ export default async function AdminPage() {
       <table className="admin-table">
         <thead><tr><th>Content area</th><th>Status</th><th>Action</th></tr></thead>
         <tbody>
-          <tr><td>Pages</td><td>Editable sections and SEO</td><td><a href="/admin/pages">Manage</a></td></tr>
-          <tr><td>Service elements</td><td>{elementCount} records</td><td><a href="/admin/elements">Manage</a></td></tr>
-          <tr><td>Project portfolio</td><td>{publishedProjects} published</td><td><a href="/admin/projects">Manage</a></td></tr>
-          <tr><td>Enquiries</td><td>{newEnquiryCount} need review</td><td><a href="/admin/enquiries">Review</a></td></tr>
+          <tr><td>Pages</td><td>Editable sections and SEO</td><td><Link href="/admin/pages">Manage</Link></td></tr>
+          <tr><td>Service elements</td><td>{elementCount} records</td><td><Link href="/admin/elements">Manage</Link></td></tr>
+          <tr><td>Project portfolio</td><td>{publishedProjects} published</td><td><Link href="/admin/projects">Manage</Link></td></tr>
+          <tr><td>Enquiries</td><td>{newEnquiryCount} need review</td><td><Link href="/admin/enquiries">Review</Link></td></tr>
         </tbody>
       </table>
     </>

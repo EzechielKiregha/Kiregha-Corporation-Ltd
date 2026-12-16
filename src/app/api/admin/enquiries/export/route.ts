@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/permissions";
+import { connection } from "next/server";
 
 function csvCell(value: string | null | undefined) {
   return `"${(value ?? "").replaceAll("\"", "\"\"")}"`;
@@ -8,6 +9,7 @@ function csvCell(value: string | null | undefined) {
 
 export async function GET() {
   try {
+    await connection();
     await requireAdmin();
     const submissions = await db.contactSubmission.findMany({ orderBy: { createdAt: "desc" } });
     const header = [

@@ -3,6 +3,7 @@ import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/permissions";
+import { connection } from "next/server";
 
 const allowedTypes: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -13,6 +14,7 @@ const allowedTypes: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
+    await connection();
     const user = await requireAdmin();
     const formData = await request.formData();
     const file = formData.get("file");

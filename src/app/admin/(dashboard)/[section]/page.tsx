@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { connection } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { AdminActionForm } from "@/components/admin/action-form";
@@ -237,7 +238,7 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <p><a className="admin-link-button" href="/api/admin/enquiries/export">Export enquiries CSV</a></p>
+        <p><Link className="admin-link-button" href="/api/admin/enquiries/export">Export enquiries CSV</Link></p>
         {records.length === 0 ? <p className="admin-empty">No enquiries received yet.</p> : records.map((item) => (
           <details className="admin-record" key={item.id}>
             <summary>{item.fullName} · {item.projectType}<span>{item.status} · {item.createdAt.toLocaleDateString()}</span></summary>

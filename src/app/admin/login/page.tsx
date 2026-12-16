@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth, signIn } from "@/lib/auth";
+import Image from "next/image";
 
 export const instant = false;
 
@@ -10,18 +11,20 @@ export default async function AdminLoginPage() {
   if (session?.user) redirect("/admin");
 
   return (
-    <main style={{ minHeight: "calc(100vh - 82px)", display: "grid", placeItems: "center", background: "#eef1f5", color: "#172033" }}>
+    <main className="admin-login-page">
+      <div className="admin-login-mineral" aria-hidden="true"><span /><i /></div>
       <form
         action={async () => {
           "use server";
           await signIn("github", { redirectTo: "/admin" });
         }}
-        style={{ width: "min(420px, calc(100% - 32px)", background: "white", border: "1px solid #dde3ea", borderRadius: 12, padding: 32 }}
+        className="admin-login-card"
       >
-        <div style={{ fontWeight: 800, color: "#365cc5", letterSpacing: ".12em", fontSize: 12 }}>KIREGHA CORP</div>
-        <h1 style={{ margin: "14px 0 8px" }}>Administrator access</h1>
-        <p style={{ color: "#667085", lineHeight: 1.6 }}>Sign in with GitHub. Access is restricted to the administrator allowlist.</p>
-        <button className="button" type="submit" style={{ width: "100%", marginTop: 18, background: "#172033", color: "white", border: 0 }}>Continue with GitHub</button>
+        <Image src="/kiregha-mark.svg" alt="Kiregha Corp" width={56} height={56} />
+        <p className="admin-eyebrow">Kiregha Corp CMS</p>
+        <h1>Administrator access</h1>
+        <p>Sign in with GitHub. Access is restricted to the administrator allowlist.</p>
+        <button className="admin-login-button" type="submit">Continue with GitHub</button>
       </form>
     </main>
   );

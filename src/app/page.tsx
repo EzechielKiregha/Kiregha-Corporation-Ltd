@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getCmsMetadata } from "@/components/public/cms-page";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 
 export const instant = false;
 export async function generateMetadata() {
@@ -51,7 +52,7 @@ export default async function Home() {
 
         if (section.type === "Hero") {
           return (
-            <section className="hero" key={section.id}>
+            <Reveal as="section" className="hero" key={section.id}>
               <div className="hero-inner">
                 <div className="hero-copy">
                   <div className="eyebrow">{eyebrow}</div>
@@ -69,7 +70,7 @@ export default async function Home() {
                   <div className="crystal-label">Atomic ambition<br />Engineered progress</div>
                 </div>
               </div>
-            </section>
+            </Reveal>
           );
         }
 
@@ -84,7 +85,7 @@ export default async function Home() {
 
         if (section.type === "RichText") {
           return (
-            <section className="section-light" key={section.id}>
+            <Reveal as="section" className="section-light" key={section.id}>
               <div className="section-light-inner">
                 <div className="positioning-grid">
                   <div className="positioning-visual" aria-label="Abstract mineral-inspired structure" />
@@ -96,18 +97,19 @@ export default async function Home() {
                   </div>
                 </div>
               </div>
-            </section>
+            </Reveal>
           );
         }
 
         if (section.type === "ElementGrid") {
           return (
-            <section className="section section-dark" key={section.id}>
+            <Reveal as="section" className="section section-dark" key={section.id}>
               <div className="section-kicker">{eyebrow}</div>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <div className="elements-grid">
+              <Stagger className="elements-grid">
                 {elements.map((element) => (
-                  <Link href={`/elements/${element.slug}`} className="element-card" style={{ "--accent": element.accent ?? "#1682DB" } as React.CSSProperties} key={element.id}>
+                  <StaggerItem key={element.id}>
+                  <Link href={`/elements/${element.slug}`} className="element-card" style={{ "--accent": element.accent ?? "#1682DB" } as React.CSSProperties}>
                     <div className="element-top"><span>{element.atomicNumber}</span><span>{element.category}</span></div>
                     <div className="element-symbol">{element.symbol}</div>
                     <div className="element-name">{element.elementName}</div>
@@ -115,10 +117,11 @@ export default async function Home() {
                     <p>{element.shortDescription}</p>
                     <span className="element-link">View element <ArrowUpRight size={13} /></span>
                   </Link>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
               {ctaLabel && ctaHref ? <Link href={ctaHref} className="button button-secondary" style={{ marginTop: 28 }}>{ctaLabel} <ArrowRight size={16} /></Link> : null}
-            </section>
+            </Reveal>
           );
         }
 
