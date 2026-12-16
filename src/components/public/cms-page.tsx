@@ -61,9 +61,49 @@ export async function CmsContentPage({ slug }: { slug: string }) {
   await connection();
   const page = await db.page.findUnique({
     where: { slug },
-    include: { sections: { where: { enabled: true }, orderBy: { position: "asc" } } },
+    include: { sections: { orderBy: { position: "asc" } } },
   });
   if (!page || page.status !== "PUBLISHED") notFound();
+
+  const defaultAboutSections = [
+    {
+      type: "TeamGrid",
+      title: "Meet the team",
+      content: {
+        eyebrow: "THE PEOPLE BEHIND THE ENGINEERING",
+        heading: "Meet the people shaping what comes next.",
+        body: "A team of builders bringing care, curiosity and engineering discipline to every challenge.",
+      },
+    },
+    {
+      type: "Testimonials",
+      title: "Client testimonials",
+      content: {
+        eyebrow: "IN THEIR WORDS",
+        heading: "Trust is built through the work.",
+        body: "We share client feedback only when it is approved for publication.",
+      },
+    },
+  ] as const;
+  const configuredAboutTypes = new Set(page.sections.map((section) => section.type));
+  const sections: (typeof page.sections)[number][] = page.sections.filter((section) => section.enabled);
+  if (slug === "about") {
+    const missingAboutSections = defaultAboutSections
+      .filter((section) => !configuredAboutTypes.has(section.type))
+      .map((section) => ({
+        id: `default-about-${section.type.toLowerCase()}`,
+        type: section.type,
+        title: section.title,
+        enabled: true,
+        position: 0,
+        content: section.content,
+        pageId: page.id,
+        createdAt: page.createdAt,
+        updatedAt: page.updatedAt,
+      }));
+    const callToActionIndex = sections.findIndex((section) => section.type === "CTA");
+    sections.splice(callToActionIndex < 0 ? sections.length : callToActionIndex, 0, ...missingAboutSections);
+  }
 
   const [elements, steps, projects, members, testimonials, faqs] = await Promise.all([
     db.elementService.findMany({ where: { status: "PUBLISHED", visible: true }, orderBy: { position: "asc" } }),
@@ -76,7 +116,7 @@ export async function CmsContentPage({ slug }: { slug: string }) {
 
   return (
     <main>
-      {page.sections.map((section) => {
+      {sections.map((section) => {
         const eyebrow = value(section.content, "eyebrow");
         const heading = value(section.content, "heading");
         const body = value(section.content, "body");
@@ -171,9 +211,9 @@ export async function CmsContentPage({ slug }: { slug: string }) {
           return (
             <section className="section" key={section.id}>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <div className="elements-grid">{members.map((member) => <article className="element-card" key={member.id}>
+              <div className="elements-grid team-grid">{members.length ? members.map((member) => <article className="element-card" key={member.id}>
                 <h3>{member.name}</h3><p>{member.role}</p><p>{member.biography}</p>
-              </article>)}</div>
+              </article>) : <p className="public-content-empty">Team profiles will appear here when approved for publication.</p>}</div>
             </section>
           );
         }
@@ -182,9 +222,9 @@ export async function CmsContentPage({ slug }: { slug: string }) {
           return (
             <section className="section" key={section.id}>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <div className="elements-grid">{testimonials.map((testimonial) => <blockquote className="element-card" key={testimonial.id}>
+              <div className="elements-grid testimonial-grid">{testimonials.length ? testimonials.map((testimonial) => <blockquote className="element-card" key={testimonial.id}>
                 <p>“{testimonial.quote}”</p><h3>{testimonial.attribution}</h3><p>{[testimonial.position, testimonial.company].filter(Boolean).join(" · ")}</p>
-              </blockquote>)}</div>
+              </blockquote>) : <p className="public-content-empty">Client testimonials are published only with approval.</p>}</div>
             </section>
           );
         }

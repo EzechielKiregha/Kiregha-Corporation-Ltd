@@ -23,11 +23,13 @@ export function Reveal({ children, className, delay = 0, as = "div" }: { childre
     : <motion.div {...shared}>{children}</motion.div>;
 }
 
-export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
+export function Stagger({ children, className, role, "aria-label": ariaLabel }: { children: ReactNode; className?: string; role?: string; "aria-label"?: string }) {
   const reduceMotion = useReducedMotion();
   return (
     <motion.div
       className={className}
+      role={role}
+      aria-label={ariaLabel}
       initial={reduceMotion ? "visible" : "hidden"}
       whileInView="visible"
       viewport={{ once: true, amount: 0.12 }}
@@ -40,4 +42,15 @@ export function Stagger({ children, className }: { children: ReactNode; classNam
 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
   return <motion.div className={className} variants={revealVariants} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>;
+}
+
+export function ProcessProgressLine() {
+  return (
+    <motion.div
+      className="process-journey-line"
+      aria-hidden="true"
+      variants={{ hidden: { scaleX: 0 }, visible: { scaleX: 1 } }}
+      transition={{ duration: 1.7, ease: [0.22, 1, 0.36, 1] }}
+    />
+  );
 }

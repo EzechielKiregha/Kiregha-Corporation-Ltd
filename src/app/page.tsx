@@ -1,12 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { connection } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getCmsMetadata } from "@/components/public/cms-page";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { CountUp } from "@/components/motion/count-up";
+import { ProcessProgressLine, Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 
 export const instant = false;
 export async function generateMetadata() {
@@ -29,7 +30,7 @@ export default async function Home() {
   });
   if (!page || page.status !== "PUBLISHED") notFound();
 
-  const [elements, processSteps, projects] = await Promise.all([
+  const [elements, processSteps, projects, publicProjects, publicClients, approvedReviews] = await Promise.all([
     db.elementService.findMany({
       where: { status: "PUBLISHED", visible: true },
       orderBy: [{ position: "asc" }, { atomicNumber: "asc" }],
@@ -40,7 +41,16 @@ export default async function Home() {
       orderBy: { position: "asc" },
       take: 4,
     }),
+    db.project.count({ where: { status: "PUBLISHED", noIndex: false } }),
+    db.project.findMany({
+      where: { status: "PUBLISHED", noIndex: false, client: { not: null } },
+      select: { client: true },
+    }),
+    db.testimonial.count({ where: { published: true } }),
   ]);
+  const clientOrganizations = new Set(
+    publicClients.map(({ client }) => client?.trim().toLocaleLowerCase()).filter(Boolean),
+  ).size;
 
   return (
     <main>
@@ -97,17 +107,30 @@ export default async function Home() {
 
         if (section.type === "RichText") {
           return (
-            <Reveal as="section" className="section-light" key={section.id}>
+            <Reveal as="section" className="section-light home-impact" key={section.id}>
               <div className="section-light-inner">
-                <div className="positioning-grid">
-                  <div className="positioning-visual" aria-label="Abstract mineral-inspired structure" />
+                <div className="impact-layout">
                   <div className="positioning-copy">
                     <div className="section-kicker">{eyebrow}</div>
                     <h2>{heading}</h2>
                     <p>{body}</p>
                     {ctaLabel && ctaHref ? <Link href={ctaHref} className="button button-secondary" style={{ borderColor: "#172236", marginTop: 24 }}>{ctaLabel} <ArrowRight size={16} /></Link> : null}
                   </div>
+                  <Stagger className="impact-stats" role="group" aria-label="Published work and approved client feedback">
+                    {[
+                      { label: "Client organizations", value: clientOrganizations, detail: "Named in approved case studies" },
+                      { label: "Published projects", value: publicProjects, detail: "Work cleared for public viewing" },
+                      { label: "Client reviews", value: approvedReviews, detail: "Testimonials shared with permission" },
+                    ].map((stat) => (
+                      <StaggerItem className="impact-stat" key={stat.label}>
+                        <span className="impact-stat-label">{stat.label}</span>
+                        <strong><CountUp value={stat.value} /></strong>
+                        <span className="impact-stat-detail">{stat.detail}</span>
+                      </StaggerItem>
+                    ))}
+                  </Stagger>
                 </div>
+                <p className="impact-footnote">We only count published work and approved client feedback. These figures update as verified stories are shared.</p>
               </div>
             </Reveal>
           );
@@ -142,14 +165,23 @@ export default async function Home() {
             <section className="section section-dark" key={section.id}>
               <div className="section-kicker">{eyebrow}</div>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <div className="process-grid">
+              <Stagger className="process-grid process-journey-grid">
+                <ProcessProgressLine />
                 {processSteps.map((step) => (
-                  <article className="process-step" key={step.id}>
+                  <StaggerItem className="process-stage" key={step.id}>
+                  <article className="process-step">
                     <div className="process-number">{step.number}</div><div className="process-orbit" aria-hidden="true" />
                     <h3>{step.title}</h3><p>{step.description}</p>
                   </article>
+                  </StaggerItem>
                 ))}
-              </div>
+                <StaggerItem className="process-finish-item">
+                  <div className="process-number">OUTCOME</div>
+                  <div className="process-finish-orbit"><Sparkles size={32} strokeWidth={1.5} /></div>
+                  <h3>Engineered. Delivered. Ready to evolve.</h3>
+                  <p>A purposeful foundation for what comes next.</p>
+                </StaggerItem>
+              </Stagger>
             </section>
           );
         }
