@@ -23,6 +23,7 @@ import {
 } from "@/app/admin/actions";
 import { MediaUploader } from "@/components/admin/media-uploader";
 import { ContentDialog } from "@/components/admin/content-dialog";
+import { CopyMediaUrl } from "@/components/admin/copy-media-url";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/permissions";
 
@@ -349,7 +350,10 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.url} alt={item.altText ?? item.name} />
             <b>{item.name}</b><span>{item.mimeType} · {Math.ceil(item.size / 1024)} KB</span>
-            <ContentDialog title={`Edit ${item.name}`} triggerLabel="Manage media"><AdminActionForm action={updateMediaAltAction} className="admin-form-grid"><input type="hidden" name="id" value={item.id} /><Field label="Alternative text" name="altText" defaultValue={item.altText} required /></AdminActionForm><DeleteForm entity="media" id={item.id} label="Delete image" /></ContentDialog>
+            <div className="admin-media-actions">
+              <CopyMediaUrl url={item.url} />
+              <ContentDialog title={`Edit ${item.name}`} triggerLabel="Manage media"><AdminActionForm action={updateMediaAltAction} className="admin-form-grid"><input type="hidden" name="id" value={item.id} /><Field label="Alternative text" name="altText" defaultValue={item.altText} required /></AdminActionForm><DeleteForm entity="media" id={item.id} label="Delete image" /></ContentDialog>
+            </div>
           </article>)}
         </div>
       </>
@@ -369,7 +373,18 @@ function ElementForm({ item }: { item?: Awaited<ReturnType<typeof db.elementServ
       <Field label="URL slug" name="slug" defaultValue={item?.slug} required />
       <Field label="Service category" name="category" defaultValue={item?.category} required />
       <Field label="Service title" name="title" defaultValue={item?.title} required />
-      <Field label="Accent color" name="accent" defaultValue={item?.accent} />
+      <label className="admin-field">
+        <span>Accent color</span>
+        <select name="accent" defaultValue={item?.accent ?? ""}>
+          <option value="">No accent</option>
+          <option value="#1682DB">Blue · #1682DB</option>
+          <option value="#D43C43">Red · #D43C43</option>
+          <option value="#B96B43">Copper · #B96B43</option>
+          <option value="#D8AE42">Gold · #D8AE42</option>
+          <option value="#365CC5">Cobalt · #365CC5</option>
+          <option value="#A7B1C0">Silver · #A7B1C0</option>
+        </select>
+      </label>
       <Field label="Display order" name="position" type="number" defaultValue={item?.position ?? 0} />
       <Area label="Short description" name="shortDescription" defaultValue={item?.shortDescription} required />
       <Area label="Detailed description" name="detailedDescription" defaultValue={item?.detailedDescription} required />

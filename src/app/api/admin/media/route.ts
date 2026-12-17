@@ -32,13 +32,24 @@ export async function POST(request: NextRequest) {
     if (!altText || altText.length > 300) {
       return NextResponse.json({ error: "Alternative text is required and must be under 300 characters." }, { status: 400 });
     }
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      return NextResponse.json({ error: "Vercel Blob is not configured." }, { status: 503 });
-    }
-
+    
     const blobPath = `media/${randomUUID()}.${allowedTypes[file.type]}`;
+    const blobToken =
+    process.env.BLOB_READ_WRITE_TOKEN ??
+    process.env.NEXT_PUBLIC_BLOB_READ_WRITE_TOKEN;
+    const blobStoreId =
+    process.env.BLOB_STORE_ID ?? process.env.NEXT_PUBLIC_BLOB_STORE_ID;
+    
+    if (!blobToken) {
+      return NextResponse.json(
+        { error: "Vercel Blob is not configured." },
+        { status: 503 },
+      );
+    }
     const blob = await put(blobPath, file, {
       access: "public",
+      token: blobToken,
+      ...(blobStoreId ? { storeId: blobStoreId } : {}),
       addRandomSuffix: false,
       contentType: file.type,
     });
