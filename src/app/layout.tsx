@@ -30,8 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteChrome
           header={<Suspense fallback={<header className="site-header" />}><SiteHeader /></Suspense>}
           footer={<Suspense fallback={<footer className="site-footer" />}><SiteFooter /></Suspense>}
-        />
-        {children}
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );
