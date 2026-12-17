@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { PointerGlow } from "@/components/motion/pointer-glow";
 import { ScrollProgress } from "@/components/motion/scroll-progress";
+import { SiteChrome } from "@/components/admin/site-chrome";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -26,13 +27,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <ScrollProgress />
         <PointerGlow />
-        <Suspense fallback={<header className="site-header" />}>
-          <SiteHeader />
-        </Suspense>
+        <SiteChrome
+          header={<Suspense fallback={<header className="site-header" />}><SiteHeader /></Suspense>}
+          footer={<Suspense fallback={<footer className="site-footer" />}><SiteFooter /></Suspense>}
+        />
         {children}
-        <Suspense fallback={<footer className="site-footer" />}>
-          <SiteFooter />
-        </Suspense>
       </body>
     </html>
   );

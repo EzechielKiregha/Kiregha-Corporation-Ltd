@@ -22,6 +22,7 @@ import {
   updateMediaAltAction,
 } from "@/app/admin/actions";
 import { MediaUploader } from "@/components/admin/media-uploader";
+import { ContentDialog } from "@/components/admin/content-dialog";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/permissions";
 
@@ -130,6 +131,11 @@ function SectionHeading({ title, description }: { title: string; description: st
   );
 }
 
+function StatusBadge({ children }: { children: string }) {
+  const className = children.toLowerCase().replaceAll("_", "-");
+  return <span className={`admin-status-pill is-${className}`}>{children.replaceAll("_", " ").toLowerCase()}</span>;
+}
+
 export const instant = false;
 
 export default async function AdminSectionPage({ params }: { params: Promise<{ section: string }> }) {
@@ -144,16 +150,13 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Create element</h2>
-        <ElementForm />
-        <h2 className="admin-section-title">Existing elements · {records.length}</h2>
-        {records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary><b>{item.symbol}</b> {item.title}<span>{item.status}</span></summary>
-            <ElementForm item={item} />
-            <DeleteForm entity="element" id={item.id} />
-          </details>
-        ))}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Elements · {records.length}</h2><ContentDialog title="Create element" triggerLabel="Add element" triggerClassName="admin-create-trigger"><ElementForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.symbol} · {item.title}</b><span>{item.elementName} · {item.category}</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Edit ${item.title}`} triggerLabel="Edit"><ElementForm item={item} /><DeleteForm entity="element" id={item.id} /></ContentDialog></div>
+          </article>
+        ))}</div> : <div className="admin-empty-state"><h2>No elements yet</h2><p>Create your first service element to get started.</p></div>}
       </>
     );
   }
@@ -163,16 +166,13 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Create product</h2>
-        <ProductForm />
-        <h2 className="admin-section-title">Products · {records.length}</h2>
-        {records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary>{item.name}<span>{item.source} · {item.status}</span></summary>
-            <ProductForm item={item} />
-            <DeleteForm entity="product" id={item.id} />
-          </details>
-        ))}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Products · {records.length}</h2><ContentDialog title="Create product" description="Choose the provider carefully so ownership is clear to visitors." triggerLabel="Add product" triggerClassName="admin-create-trigger"><ProductForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.name}</b><span>{item.category ?? "Uncategorized"} · {item.source === "KIREGHA" ? "From Kiregha Corp" : item.partnerName ?? "Partner product"}</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Edit ${item.name}`} triggerLabel="Edit"><ProductForm item={item} /><DeleteForm entity="product" id={item.id} /></ContentDialog></div>
+          </article>
+        ))}</div> : <div className="admin-empty-state"><h2>No products yet</h2><p>Products you add here will appear publicly only when they are published and visible.</p></div>}
       </>
     );
   }
@@ -182,16 +182,13 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Create vacancy</h2>
-        <JobForm />
-        <h2 className="admin-section-title">Jobs · {records.length}</h2>
-        {records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary>{item.title}<span>{item.status} · {item.department ?? "General"}</span></summary>
-            <JobForm item={item} />
-            <DeleteForm entity="job" id={item.id} />
-          </details>
-        ))}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Vacancies · {records.length}</h2><ContentDialog title="Create vacancy" description="Publish only confirmed openings with clear application details." triggerLabel="Add vacancy" triggerClassName="admin-create-trigger"><JobForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.title}</b><span>{item.department ?? "Unassigned department"} · {item.location ?? "Location not set"}</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Edit ${item.title}`} triggerLabel="Edit"><JobForm item={item} /><DeleteForm entity="job" id={item.id} /></ContentDialog></div>
+          </article>
+        ))}</div> : <div className="admin-empty-state"><h2>No vacancies yet</h2><p>Create a vacancy when recruitment is confirmed. No fictional roles will be shown publicly.</p></div>}
       </>
     );
   }
@@ -201,16 +198,13 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Create project</h2>
-        <ProjectForm />
-        <h2 className="admin-section-title">Projects · {records.length}</h2>
-        {records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary>{item.name}<span>{item.status}</span></summary>
-            <ProjectForm item={item} />
-            <DeleteForm entity="project" id={item.id} />
-          </details>
-        ))}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Projects · {records.length}</h2><ContentDialog title="Create project" triggerLabel="Add project" triggerClassName="admin-create-trigger"><ProjectForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.name}</b><span>{item.industry ?? "Project"} · {item.period ?? "Period not set"} · {item.lifecycleStatus.toLowerCase().replaceAll("_", " ")}</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Edit ${item.name}`} triggerLabel="Edit"><ProjectForm item={item} /><DeleteForm entity="project" id={item.id} /></ContentDialog></div>
+          </article>
+        ))}</div> : <div className="admin-empty-state"><h2>No projects yet</h2><p>Add verified portfolio work to publish it on the website.</p></div>}
       </>
     );
   }
@@ -220,28 +214,13 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Create page</h2>
-        <PageForm />
-        <h2 className="admin-section-title">Pages · {records.length}</h2>
-        {records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary>{item.title}<span>{item.status} · /{item.slug}</span></summary>
-            <p className="admin-preview-link"><a href={`/admin/preview/${item.slug}`}>Preview page ↗</a></p>
-            <PageForm item={item} />
-            <DeleteForm entity="page" id={item.id} />
-            <div className="admin-subsection">
-              <h3>Sections · {item.sections.length}</h3>
-              <PageSectionForm pageId={item.id} />
-              {item.sections.map((entry) => (
-                <details className="admin-record admin-record-nested" key={entry.id}>
-                  <summary>{entry.title || entry.type}<span>{entry.enabled ? "Enabled" : "Disabled"} · #{entry.position}</span></summary>
-                  <PageSectionForm pageId={item.id} section={entry} />
-                  <DeleteForm entity="section" id={entry.id} />
-                </details>
-              ))}
-            </div>
-          </details>
-        ))}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Pages · {records.length}</h2><ContentDialog title="Create page" triggerLabel="Add page" triggerClassName="admin-create-trigger"><PageForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.title}</b><span>/{item.slug} · {item.sections.length} sections</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><Link className="admin-dialog-trigger" href={`/admin/preview/${item.slug}`}>Preview</Link><ContentDialog title={`Edit ${item.title}`} triggerLabel="Edit"><PageForm item={item} /><DeleteForm entity="page" id={item.id} /><div className="admin-subsection"><div className="admin-record-toolbar"><h3>Sections · {item.sections.length}</h3></div><PageSectionForm pageId={item.id} />{item.sections.map((entry) => <details className="admin-record admin-record-nested" key={entry.id}><summary>{entry.title || entry.type}<span>{entry.enabled ? "Enabled" : "Disabled"} · #{entry.position}</span></summary><PageSectionForm pageId={item.id} section={entry} /><DeleteForm entity="section" id={entry.id} /></details>)}</div></ContentDialog></div>
+          </article>
+        ))}</div> : <div className="admin-empty-state"><h2>No pages yet</h2><p>Create a page and add its public sections.</p></div>}
       </>
     );
   }
@@ -251,16 +230,13 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Add navigation item</h2>
-        <NavigationForm />
-        <h2 className="admin-section-title">Navigation items · {records.length}</h2>
-        {records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary>{item.label}<span>{item.enabled ? "Enabled" : "Disabled"} · #{item.position}</span></summary>
-            <NavigationForm item={item} />
-            <DeleteForm entity="navigation" id={item.id} />
-          </details>
-        ))}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Navigation items · {records.length}</h2><ContentDialog title="Add navigation item" triggerLabel="Add item" triggerClassName="admin-create-trigger"><NavigationForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.label}</b><span>{item.href} · {item.parentId ? "Nested item" : "Top-level"}</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.enabled ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${item.label}`} triggerLabel="Edit"><NavigationForm item={item} /><DeleteForm entity="navigation" id={item.id} /></ContentDialog></div>
+          </article>
+        ))}</div> : <div className="admin-empty-state"><h2>No navigation items</h2><p>Add links to help visitors find their way around the site.</p></div>}
       </>
     );
   }
@@ -270,7 +246,7 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <SettingsForm item={item} />
+        <ContentDialog title="Global settings" description="Update site branding, contact information and search defaults." triggerLabel="Edit settings" triggerClassName="admin-create-trigger"><SettingsForm item={item} /></ContentDialog>
       </>
     );
   }
@@ -281,24 +257,18 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
       <>
         <SectionHeading {...label} />
         <p><Link className="admin-link-button" href="/api/admin/enquiries/export">Export enquiries CSV</Link></p>
-        {records.length === 0 ? <p className="admin-empty">No enquiries received yet.</p> : records.map((item) => (
-          <details className="admin-record" key={item.id}>
-            <summary>{item.fullName} · {item.projectType}<span>{item.status} · {item.createdAt.toLocaleDateString()}</span></summary>
-            <div className="admin-record-content">
-              <p><b>Email:</b> {item.email}</p>
-              {item.companyName ? <p><b>Company:</b> {item.companyName}</p> : null}
-              <p><b>Preferred contact:</b> {item.preferredMethod}</p>
-              <p className="admin-long-text">{item.description}</p>
-              <AdminActionForm action={updateEnquiryAction}>
+        {records.length === 0 ? <div className="admin-empty-state"><h2>No enquiries yet</h2><p>New project messages will appear here for review.</p></div> : <div className="admin-record-list">{records.map((item) => (
+          <article className="admin-record-row" key={item.id}>
+            <div className="admin-record-row-main"><b>{item.fullName} · {item.projectType}</b><span>{item.email} · {item.createdAt.toLocaleDateString()}</span></div>
+            <div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Enquiry from ${item.fullName}`} triggerLabel="Review"><div className="admin-record-content"><p><b>Email:</b> {item.email}</p>{item.companyName ? <p><b>Company:</b> {item.companyName}</p> : null}<p><b>Preferred contact:</b> {item.preferredMethod}</p><p className="admin-long-text">{item.description}</p></div><AdminActionForm action={updateEnquiryAction} className="admin-form-grid">
                 <input type="hidden" name="id" value={item.id} />
                 <label className="admin-field"><span>Status</span><select name="status" defaultValue={item.status}>
                   <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="IN_PROGRESS">In progress</option><option value="CLOSED">Closed</option>
                 </select></label>
                 <Area label="Internal notes" name="internalNotes" defaultValue={item.internalNotes} />
-              </AdminActionForm>
-            </div>
-          </details>
-        ))}
+              </AdminActionForm></ContentDialog></div>
+          </article>
+        ))}</div>}
       </>
     );
   }
@@ -308,8 +278,8 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Add process stage</h2><ProcessForm />
-        {records.map((item) => <details className="admin-record" key={item.id}><summary>{item.number} · {item.title}<span>{item.enabled ? "Enabled" : "Disabled"}</span></summary><ProcessForm item={item} /><DeleteForm entity="process" id={item.id} /></details>)}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Delivery stages · {records.length}</h2><ContentDialog title="Add process stage" triggerLabel="Add stage" triggerClassName="admin-create-trigger"><ProcessForm /></ContentDialog></div>
+        <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.number} · {item.title}</b><span>{item.enabled ? "Enabled" : "Disabled"}</span></div><div className="admin-record-actions"><ContentDialog title={`Edit ${item.title}`} triggerLabel="Edit"><ProcessForm item={item} /><DeleteForm entity="process" id={item.id} /></ContentDialog></div></article>)}</div>
       </>
     );
   }
@@ -319,8 +289,8 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Add team member</h2><TeamForm />
-        {records.map((item) => <details className="admin-record" key={item.id}><summary>{item.name} · {item.role}<span>{item.published ? "Published" : "Draft"}</span></summary><TeamForm item={item} /><DeleteForm entity="team" id={item.id} /></details>)}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Team · {records.length}</h2><ContentDialog title="Add team member" triggerLabel="Add member" triggerClassName="admin-create-trigger"><TeamForm /></ContentDialog></div>
+        <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.name}</b><span>{item.role}</span></div><div className="admin-record-actions"><StatusBadge>{item.published ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${item.name}`} triggerLabel="Edit"><TeamForm item={item} /><DeleteForm entity="team" id={item.id} /></ContentDialog></div></article>)}</div>
       </>
     );
   }
@@ -330,8 +300,8 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Add testimonial</h2><TestimonialForm />
-        {records.map((item) => <details className="admin-record" key={item.id}><summary>{item.attribution}<span>{item.published ? "Published" : "Draft"}</span></summary><TestimonialForm item={item} /><DeleteForm entity="testimonial" id={item.id} /></details>)}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Testimonials · {records.length}</h2><ContentDialog title="Add testimonial" triggerLabel="Add testimonial" triggerClassName="admin-create-trigger"><TestimonialForm /></ContentDialog></div>
+        <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.attribution}</b><span>{item.company ?? item.position ?? "Attribution"}</span></div><div className="admin-record-actions"><StatusBadge>{item.published ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${item.attribution}`} triggerLabel="Edit"><TestimonialForm item={item} /><DeleteForm entity="testimonial" id={item.id} /></ContentDialog></div></article>)}</div>
       </>
     );
   }
@@ -341,8 +311,8 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        <h2 className="admin-section-title">Add FAQ</h2><FaqForm />
-        {records.map((item) => <details className="admin-record" key={item.id}><summary>{item.question}<span>{item.published ? "Published" : "Draft"}</span></summary><FaqForm item={item} /><DeleteForm entity="faq" id={item.id} /></details>)}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">FAQs · {records.length}</h2><ContentDialog title="Add FAQ" triggerLabel="Add FAQ" triggerClassName="admin-create-trigger"><FaqForm /></ContentDialog></div>
+        <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.question}</b><span>{item.published ? "Published" : "Draft"}</span></div><div className="admin-record-actions"><ContentDialog title="Edit FAQ" triggerLabel="Edit"><FaqForm item={item} /><DeleteForm entity="faq" id={item.id} /></ContentDialog></div></article>)}</div>
       </>
     );
   }
@@ -379,11 +349,7 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.url} alt={item.altText ?? item.name} />
             <b>{item.name}</b><span>{item.mimeType} · {Math.ceil(item.size / 1024)} KB</span>
-            <AdminActionForm action={updateMediaAltAction} className="admin-form-grid">
-              <input type="hidden" name="id" value={item.id} />
-              <Field label="Alternative text" name="altText" defaultValue={item.altText} required />
-            </AdminActionForm>
-            <DeleteForm entity="media" id={item.id} label="Delete image" />
+            <ContentDialog title={`Edit ${item.name}`} triggerLabel="Manage media"><AdminActionForm action={updateMediaAltAction} className="admin-form-grid"><input type="hidden" name="id" value={item.id} /><Field label="Alternative text" name="altText" defaultValue={item.altText} required /></AdminActionForm><DeleteForm entity="media" id={item.id} label="Delete image" /></ContentDialog>
           </article>)}
         </div>
       </>

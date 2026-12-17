@@ -15,17 +15,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <div className="admin-brand">KIREGHA <b>CORP</b></div>
+        <Link className="admin-brand" href="/admin" aria-label="Kiregha Corp dashboard">KIREGHA <b>CORP</b><small>CONTENT STUDIO</small></Link>
         <nav aria-label="Admin navigation">
           {groups.map((group) => (
             <div className="admin-nav-group" key={group.title}>
               <span>{group.title}</span>
               {group.items.map(([label, href]) => (
-                <Link className={pathname === href ? "active" : ""} href={href} key={href}>{label}</Link>
+                <Link
+                  className={pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`)) ? "active" : ""}
+                  href={href}
+                  key={href}
+                  aria-current={pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`)) ? "page" : undefined}
+                >{label}</Link>
               ))}
             </div>
           ))}
         </nav>
+        <Link className="admin-view-site" href="/">View public site ↗</Link>
       </aside>
       <main className="admin-main">{children}</main>
     </div>

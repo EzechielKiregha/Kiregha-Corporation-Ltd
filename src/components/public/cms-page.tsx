@@ -57,13 +57,13 @@ export async function PageHero({ slug, kicker }: { slug: string; kicker: string 
   );
 }
 
-export async function CmsContentPage({ slug }: { slug: string }) {
+export async function CmsContentPage({ slug, preview = false }: { slug: string; preview?: boolean }) {
   await connection();
   const page = await db.page.findUnique({
     where: { slug },
     include: { sections: { orderBy: { position: "asc" } } },
   });
-  if (!page || page.status !== "PUBLISHED") notFound();
+  if (!page || (!preview && page.status !== "PUBLISHED")) notFound();
 
   const defaultAboutSections = [
     {
