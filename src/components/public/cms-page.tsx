@@ -245,7 +245,11 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="team-profile-image" src={member.imageUrl} alt={member.name} loading="lazy" />
                 ) : null}
-                <h3>{member.name}</h3><p>{member.role}</p><p>{member.biography}</p>
+                <div className={`team-profile-copy${member.imageUrl ? "" : " team-profile-copy-full"}`}>
+                  <h3>{member.name}</h3>
+                  <p className="team-profile-role">{member.role}</p>
+                  {member.biography ? <p className="team-profile-bio">{member.biography}</p> : null}
+                </div>
               </article>) : <p className="public-content-empty">Team profiles will appear here when approved for publication.</p>}</div>
             </section>
           );
