@@ -241,6 +241,10 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
             <section className="section" key={section.id}>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
               <div className="elements-grid team-grid">{members.length ? members.map((member) => <article className="element-card" key={member.id}>
+                {member.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="team-profile-image" src={member.imageUrl} alt={member.name} loading="lazy" />
+                ) : null}
                 <h3>{member.name}</h3><p>{member.role}</p><p>{member.biography}</p>
               </article>) : <p className="public-content-empty">Team profiles will appear here when approved for publication.</p>}</div>
             </section>
