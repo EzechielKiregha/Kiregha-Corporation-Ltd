@@ -441,6 +441,8 @@ export async function saveNavigationAction(_: AdminActionState, data: FormData):
       isCta: z.boolean(),
       openInNewTab: z.boolean(),
       parentId: z.string().nullable(),
+      icon: z.string().max(80).nullable(),
+      description: z.string().max(300).nullable(),
     }).parse({
       label: text(data, "label"),
       href: text(data, "href"),
@@ -449,7 +451,22 @@ export async function saveNavigationAction(_: AdminActionState, data: FormData):
       isCta: data.get("isCta") === "on",
       openInNewTab: data.get("openInNewTab") === "on",
       parentId: optionalText(data, "parentId"),
+      icon: optionalText(data, "icon"),
+      description: optionalText(data, "description"),
     });
+    if (input.parentId) {
+      const id = text(data, "id");
+      if (id && input.parentId === id) throw new Error("A navigation item cannot be its own parent.");
+      let currentId: string | null = input.parentId;
+      let depth = 0;
+      while (currentId && depth <= 3) {
+        if (id && currentId === id) throw new Error("Circular navigation parent relationships are not allowed.");
+        const parent: { parentId: string | null } | null = await db.navigationItem.findUnique({ where: { id: currentId }, select: { parentId: true } });
+        currentId = parent?.parentId ?? null;
+        depth += 1;
+      }
+      if (depth > 3) throw new Error("Navigation nesting is limited to three levels.");
+    }
     const id = text(data, "id");
     const item = id
       ? await db.navigationItem.update({ where: { id }, data: input })
@@ -650,6 +667,252 @@ export async function saveSettingsAction(_: AdminActionState, data: FormData): P
   }, ["/admin/settings", "/", "/about", "/contact"]);
 }
 
+export async function saveGalleryCategoryAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("GalleryCategory", async () => {
+    const input = z.object({
+      name: z.string().trim().min(1).max(80),
+      slug: slugSchema,
+      position: z.coerce.number().int().min(0),
+      enabled: z.boolean(),
+    }).parse({ name: text(data, "name"), slug: text(data, "slug"), position: text(data, "position") || "0", enabled: data.get("enabled") === "on" });
+    const id = text(data, "id");
+    const saved = id ? await db.galleryCategory.update({ where: { id }, data: input }) : await db.galleryCategory.create({ data: input });
+    return saved.id;
+  }, ["/admin/gallery", "/gallery"]);
+}
+
+export async function saveGalleryAlbumAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("GalleryAlbum", async () => {
+    const input = z.object({
+      title: z.string().trim().min(1).max(180),
+      slug: slugSchema,
+      description: z.string().max(3000).nullable(),
+      categoryId: z.string().nullable(),
+      date: z.string().nullable(),
+      location: z.string().max(200).nullable(),
+      coverMediaAssetId: z.string().nullable(),
+      featured: z.boolean(),
+      status: statusSchema,
+      visible: z.boolean(),
+      position: z.coerce.number().int().min(0),
+      seoTitle: z.string().max(160).nullable(),
+      seoDescription: z.string().max(320).nullable(),
+      noIndex: z.boolean(),
+    }).parse({
+      title: text(data, "title"),
+      slug: text(data, "slug"),
+      description: optionalText(data, "description"),
+      categoryId: optionalText(data, "categoryId"),
+      date: optionalText(data, "date"),
+      location: optionalText(data, "location"),
+      coverMediaAssetId: optionalText(data, "coverMediaAssetId"),
+      featured: data.get("featured") === "on",
+      status: text(data, "status"),
+      visible: data.get("visible") === "on",
+      position: text(data, "position") || "0",
+      seoTitle: optionalText(data, "seoTitle"),
+      seoDescription: optionalText(data, "seoDescription"),
+      noIndex: data.get("noIndex") === "on",
+    });
+    const dataValues = { ...input, date: input.date ? new Date(input.date) : null };
+    const id = text(data, "id");
+    const saved = id ? await db.galleryAlbum.update({ where: { id }, data: dataValues }) : await db.galleryAlbum.create({ data: dataValues });
+    return saved.id;
+  }, ["/admin/gallery", "/gallery"]);
+}
+
+export async function saveGalleryItemAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("GalleryItem", async () => {
+    const input = z.object({
+      albumId: z.string().min(1),
+      mediaAssetId: z.string().min(1),
+      title: z.string().max(180).nullable(),
+      caption: z.string().max(3000).nullable(),
+      altText: z.string().max(500).nullable(),
+      categoryId: z.string().nullable(),
+      capturedAt: z.string().nullable(),
+      featured: z.boolean(),
+      published: z.boolean(),
+      position: z.coerce.number().int().min(0),
+      consentConfirmed: z.boolean(),
+      rightsConfirmed: z.boolean(),
+      projectId: z.string().nullable(),
+    }).superRefine((value, ctx) => {
+      if (value.published && (!value.consentConfirmed || !value.rightsConfirmed)) ctx.addIssue({ code: "custom", message: "Publishing requires confirmed consent and publication rights." });
+    }).parse({
+      albumId: text(data, "albumId"),
+      mediaAssetId: text(data, "mediaAssetId"),
+      title: optionalText(data, "title"),
+      caption: optionalText(data, "caption"),
+      altText: optionalText(data, "altText"),
+      categoryId: optionalText(data, "categoryId"),
+      capturedAt: optionalText(data, "capturedAt"),
+      featured: data.get("featured") === "on",
+      published: data.get("published") === "on",
+      position: text(data, "position") || "0",
+      consentConfirmed: data.get("consentConfirmed") === "on",
+      rightsConfirmed: data.get("rightsConfirmed") === "on",
+      projectId: optionalText(data, "projectId"),
+    });
+    const dataValues = { ...input, capturedAt: input.capturedAt ? new Date(input.capturedAt) : null };
+    const id = text(data, "id");
+    const saved = id ? await db.galleryItem.update({ where: { id }, data: dataValues }) : await db.galleryItem.create({ data: dataValues });
+    const memberIds = data.getAll("memberIds").map((value) => String(value).trim()).filter(Boolean);
+    await db.galleryItemMember.deleteMany({ where: { itemId: saved.id } });
+    if (memberIds.length) {
+      await db.galleryItemMember.createMany({ data: memberIds.map((memberId) => ({ itemId: saved.id, memberId })) });
+    }
+    return saved.id;
+  }, ["/admin/gallery", "/gallery"]);
+}
+
+export async function savePaymentPlanAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("ServicePaymentPlan", async () => {
+    const input = z.object({
+      name: z.string().trim().min(1).max(160),
+      description: z.string().max(3000).nullable(),
+      isDefault: z.boolean(),
+      enabled: z.boolean(),
+      position: z.coerce.number().int().min(0),
+    }).parse({ name: text(data, "name"), description: optionalText(data, "description"), isDefault: data.get("isDefault") === "on", enabled: data.get("enabled") === "on", position: text(data, "position") || "0" });
+    const id = text(data, "id");
+    if (input.isDefault) await db.servicePaymentPlan.updateMany({ data: { isDefault: false } });
+    const saved = id ? await db.servicePaymentPlan.update({ where: { id }, data: input }) : await db.servicePaymentPlan.create({ data: input });
+    return saved.id;
+  }, ["/admin/payments", "/marketplace"]);
+}
+
+export async function savePaymentMilestoneAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("ServicePaymentMilestone", async () => {
+    const input = z.object({
+      paymentPlanId: z.string().min(1),
+      label: z.string().trim().min(1).max(160),
+      percentage: z.coerce.number().int().min(0).max(100),
+      description: z.string().max(2000).nullable(),
+      isConditionalDiscount: z.boolean(),
+      conditionText: z.string().max(2000).nullable(),
+      position: z.coerce.number().int().min(0),
+    }).parse({
+      paymentPlanId: text(data, "paymentPlanId"),
+      label: text(data, "label"),
+      percentage: text(data, "percentage"),
+      description: optionalText(data, "description"),
+      isConditionalDiscount: data.get("isConditionalDiscount") === "on",
+      conditionText: optionalText(data, "conditionText"),
+      position: text(data, "position") || "0",
+    });
+    const id = text(data, "id");
+    const existing = await db.servicePaymentMilestone.findMany({ where: { paymentPlanId: input.paymentPlanId }, select: { id: true, percentage: true } });
+    const total = existing.reduce((sum, milestone) => sum + (milestone.id === id ? 0 : milestone.percentage), 0) + input.percentage;
+    if (total !== 100) throw new Error("Payment milestone percentages must total exactly 100%.");
+    const saved = id ? await db.servicePaymentMilestone.update({ where: { id }, data: input }) : await db.servicePaymentMilestone.create({ data: input });
+    return saved.id;
+  }, ["/admin/payments", "/marketplace"]);
+}
+
+export async function saveMemberProfileRecordAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("MemberProfileRecord", async () => {
+    const entity = text(data, "entity");
+    const memberId = text(data, "memberId");
+    if (!memberId) throw new Error("A team member is required.");
+    const id = text(data, "id");
+    let savedId = "";
+    if (entity === "experience") {
+      const input = z.object({ role: z.string().trim().min(1).max(160), organization: z.string().trim().min(1).max(160), location: z.string().max(200).nullable(), description: z.string().max(5000).nullable(), current: z.boolean(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ role: text(data, "role"), organization: text(data, "organization"), location: optionalText(data, "location"), description: optionalText(data, "description"), current: data.get("current") === "on", position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      const saved = id ? await db.memberExperience.update({ where: { id }, data: input }) : await db.memberExperience.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else if (entity === "education") {
+      const input = z.object({ institution: z.string().trim().min(1).max(180), qualification: z.string().trim().min(1).max(180), period: z.string().max(100).nullable(), details: z.string().max(5000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ institution: text(data, "institution"), qualification: text(data, "qualification"), period: optionalText(data, "period"), details: optionalText(data, "details"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      const saved = id ? await db.memberEducation.update({ where: { id }, data: input }) : await db.memberEducation.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else if (entity === "certification") {
+      const input = z.object({ name: z.string().trim().min(1).max(180), issuer: z.string().trim().min(1).max(180), credentialUrl: publicHrefSchema.nullable(), description: z.string().max(5000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ name: text(data, "name"), issuer: text(data, "issuer"), credentialUrl: optionalText(data, "credentialUrl"), description: optionalText(data, "description"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      const saved = id ? await db.memberCertification.update({ where: { id }, data: input }) : await db.memberCertification.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else if (entity === "milestone") {
+      const input = z.object({ year: z.string().trim().min(1).max(30), title: z.string().trim().min(1).max(180), description: z.string().max(3000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ year: text(data, "year"), title: text(data, "title"), description: optionalText(data, "description"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      const saved = id ? await db.memberMilestone.update({ where: { id }, data: input }) : await db.memberMilestone.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else if (entity === "value") {
+      const input = z.object({ title: z.string().trim().min(1).max(160), description: z.string().max(3000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ title: text(data, "title"), description: optionalText(data, "description"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      const saved = id ? await db.memberValue.update({ where: { id }, data: input }) : await db.memberValue.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else if (entity === "channel") {
+      const input = z.object({ label: z.string().trim().min(1).max(100), url: publicHrefSchema, icon: z.string().max(80).nullable(), public: z.boolean(), position: z.coerce.number().int().min(0) }).parse({ label: text(data, "label"), url: text(data, "url"), icon: optionalText(data, "icon"), public: data.get("public") === "on", position: text(data, "position") || "0" });
+      const saved = id ? await db.memberChannel.update({ where: { id }, data: input }) : await db.memberChannel.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else if (entity === "link") {
+      const input = z.object({ label: z.string().trim().min(1).max(100), url: publicHrefSchema, position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ label: text(data, "label"), url: text(data, "url"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      const saved = id ? await db.memberLink.update({ where: { id }, data: input }) : await db.memberLink.create({ data: { ...input, memberId } }); savedId = saved.id;
+    } else {
+      throw new Error("Unknown member profile record type.");
+    }
+    return savedId;
+  }, ["/admin/team", "/about"]);
+}
+
+export async function saveMemberExpertiseAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("MemberExpertise", async () => {
+    const memberId = text(data, "memberId");
+    const name = text(data, "name");
+    if (!memberId || !name) throw new Error("A member and expertise name are required.");
+    const expertise = await db.expertise.upsert({
+      where: { name },
+      update: { category: optionalText(data, "category"), description: optionalText(data, "description") },
+      create: { name, category: optionalText(data, "category"), description: optionalText(data, "description") },
+    });
+    const input = z.object({ skillLevel: z.string().max(100).nullable(), description: z.string().max(3000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ skillLevel: optionalText(data, "skillLevel"), description: optionalText(data, "description"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+    await db.memberExpertise.upsert({
+      where: { memberId_expertiseId: { memberId, expertiseId: expertise.id } },
+      update: input,
+      create: { ...input, memberId, expertiseId: expertise.id },
+    });
+    return `${memberId}:${expertise.id}`;
+  }, ["/admin/team", "/about"]);
+}
+
+export async function saveMemberBookAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("MemberBook", async () => {
+    const memberId = text(data, "memberId");
+    const title = text(data, "title");
+    const relationshipType = text(data, "relationshipType");
+    if (!memberId || !title) throw new Error("A member and book title are required.");
+    const author = optionalText(data, "author");
+    const existingBook = await db.book.findFirst({ where: { title, author } });
+    const book = existingBook
+      ? await db.book.update({ where: { id: existingBook.id }, data: { coverUrl: optionalText(data, "coverUrl"), linkUrl: optionalText(data, "linkUrl"), isbn: optionalText(data, "isbn") } })
+      : await db.book.create({ data: { title, author, coverUrl: optionalText(data, "coverUrl"), linkUrl: optionalText(data, "linkUrl"), isbn: optionalText(data, "isbn") } });
+    const input = z.object({ relationshipType: z.enum(["READ", "AUTHORED", "RECOMMENDED"]), note: z.string().max(3000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ relationshipType, note: optionalText(data, "note"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+    await db.memberBook.upsert({
+      where: { memberId_bookId_relationshipType: { memberId, bookId: book.id, relationshipType: input.relationshipType } },
+      update: input,
+      create: { ...input, memberId, bookId: book.id },
+    });
+    return `${memberId}:${book.id}:${input.relationshipType}`;
+  }, ["/admin/team", "/about"]);
+}
+
+export async function saveMemberRelationshipAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("MemberRelationship", async () => {
+    const memberId = text(data, "memberId");
+    const entity = text(data, "entity");
+    if (!memberId) throw new Error("A team member is required.");
+    if (entity === "project") {
+      const projectId = text(data, "projectId");
+      const input = z.object({ contributionRole: z.string().max(160).nullable(), contributionDescription: z.string().max(3000).nullable(), featured: z.boolean(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ contributionRole: optionalText(data, "contributionRole"), contributionDescription: optionalText(data, "contributionDescription"), featured: data.get("featured") === "on", position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      await db.memberProject.upsert({ where: { memberId_projectId: { memberId, projectId } }, update: input, create: { ...input, memberId, projectId } });
+      return `${memberId}:${projectId}`;
+    }
+    if (entity === "product") {
+      const productId = text(data, "productId");
+      const input = z.object({ relationshipType: z.string().trim().min(1).max(100), description: z.string().max(3000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ relationshipType: text(data, "relationshipType"), description: optionalText(data, "description"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      await db.memberProduct.upsert({ where: { memberId_productId: { memberId, productId } }, update: input, create: { ...input, memberId, productId } });
+      return `${memberId}:${productId}`;
+    }
+    if (entity === "service") {
+      const elementId = text(data, "elementId");
+      const input = z.object({ contribution: z.string().max(3000).nullable(), position: z.coerce.number().int().min(0), visible: z.boolean() }).parse({ contribution: optionalText(data, "contribution"), position: text(data, "position") || "0", visible: data.get("visible") === "on" });
+      await db.memberService.upsert({ where: { memberId_elementId: { memberId, elementId } }, update: input, create: { ...input, memberId, elementId } });
+      return `${memberId}:${elementId}`;
+    }
+    throw new Error("Unknown member relationship type.");
+  }, ["/admin/team", "/about"]);
+}
+
 export async function saveServiceOfferAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
   return execute("ServiceOffer", async () => {
     const decimal = (value: string) => value ? value : null;
@@ -727,6 +990,18 @@ export async function saveServiceOfferAction(_: AdminActionState, data: FormData
   }, ["/admin/marketplace", "/marketplace"]);
 }
 
+export async function updateServiceEnquiryAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("ServiceEnquiry", async () => {
+    const input = z.object({
+      id: z.string().min(1),
+      status: z.enum(["NEW", "CONTACTED", "IN_PROGRESS", "CLOSED", "SPAM"]),
+      internalNotes: z.string().max(5000),
+    }).parse({ id: text(data, "id"), status: text(data, "status"), internalNotes: text(data, "internalNotes") });
+    await db.serviceEnquiry.update({ where: { id: input.id }, data: { status: input.status, internalNotes: input.internalNotes } });
+    return input.id;
+  }, ["/admin/service-enquiries"]);
+}
+
 export async function updateEnquiryAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
   return execute("ContactSubmission", async () => {
     const input = z.object({
@@ -765,6 +1040,18 @@ export async function deleteRecordAction(_: AdminActionState, data: FormData): P
       case "faq": await db.fAQ.delete({ where: { id } }); break;
       case "service-offer": await db.serviceOffer.delete({ where: { id } }); break;
       case "gallery-album": await db.galleryAlbum.delete({ where: { id } }); break;
+      case "gallery-item": await db.galleryItem.delete({ where: { id } }); break;
+      case "gallery-category": await db.galleryCategory.delete({ where: { id } }); break;
+      case "payment-plan": await db.servicePaymentPlan.delete({ where: { id } }); break;
+      case "payment-milestone": await db.servicePaymentMilestone.delete({ where: { id } }); break;
+      case "member-experience": await db.memberExperience.delete({ where: { id } }); break;
+      case "member-education": await db.memberEducation.delete({ where: { id } }); break;
+      case "member-certification": await db.memberCertification.delete({ where: { id } }); break;
+      case "member-milestone": await db.memberMilestone.delete({ where: { id } }); break;
+      case "member-value": await db.memberValue.delete({ where: { id } }); break;
+      case "member-channel": await db.memberChannel.delete({ where: { id } }); break;
+      case "member-link": await db.memberLink.delete({ where: { id } }); break;
+      case "member-expertise": await db.memberExpertise.delete({ where: { id } }); break;
       case "media": {
         const asset = await db.mediaAsset.findUnique({ where: { id } });
         if (!asset) throw new Error("Media asset was not found.");

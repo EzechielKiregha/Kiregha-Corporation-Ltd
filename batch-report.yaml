@@ -1,27 +1,121 @@
-batch:
-  id: kiregha-master-brief-phase-1
-  status: partial
-  note: "Core public website and secure backend/CMS foundation implemented; full visual editing CRUD requires configured PostgreSQL and OAuth."
-required_endpoints:
-  - method: POST
-    path: /api/contact
-    source: MASTER IMPLEMENTATION BRIEF.md
-    status: implemented
-test_results:
-  unit:
-    status: passed
-    passed: 2
-    failed: 0
-  lint:
-    status: passed
-    errors: 0
-    warnings: 1
-  build:
-    status: passed
+batch_id: "kiregha-phase4-remaining-work"
+completed_tasks:
+  - "T-profile-cms-relations"
+  - "T-gallery-cms-crud"
+  - "T-marketplace-payment-crud"
+  - "T-navigation-depth-safety"
+  - "T-service-enquiry-management"
+  - "T-dynamic-export-route"
+blocked_tasks: []
+files_changed:
+  T-profile-cms-relations:
+    - file: "src/app/admin/actions.ts"
+      change_type: "modified"
+      description: "Added member experience, education, certification, milestone, value, channel, link, expertise, book, project, product and service relationship mutations."
+    - file: "src/app/admin/(dashboard)/[section]/page.tsx"
+      change_type: "modified"
+      description: "Added profile relational CRUD forms and nested profile management."
+  T-gallery-cms-crud:
+    - file: "src/app/admin/actions.ts"
+      change_type: "modified"
+      description: "Added validated gallery category, album and item mutations with consent and rights enforcement."
+    - file: "src/app/admin/(dashboard)/[section]/page.tsx"
+      change_type: "modified"
+      description: "Added album, image, category, media, project and member-tagging CMS controls."
+  T-marketplace-payment-crud:
+    - file: "src/app/admin/actions.ts"
+      change_type: "modified"
+      description: "Added payment plan and milestone mutations with exact 100-percent total validation."
+    - file: "src/app/admin/(dashboard)/[section]/page.tsx"
+      change_type: "modified"
+      description: "Added payment plan and milestone management."
+  T-navigation-depth-safety:
+    - file: "src/app/admin/actions.ts"
+      change_type: "modified"
+      description: "Prevented self-parenting, circular navigation relationships and nesting beyond three levels."
+  T-service-enquiry-management:
+    - file: "src/app/admin/actions.ts"
+      change_type: "modified"
+      description: "Added private service enquiry status and internal-note updates."
+    - file: "src/app/admin/(dashboard)/[section]/page.tsx"
+      change_type: "modified"
+      description: "Added private enquiry review and status controls."
+  T-dynamic-export-route:
+    - file: "src/app/api/admin/enquiries/export/route.ts"
+      change_type: "modified"
+      description: "Made authenticated CSV export explicitly access request headers and removed build-prelude exception logging."
+upstream_artifacts_consumed:
+  T-profile-cms-relations:
+    - artifact: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 3"
+      used_for: "Member profile sections and personal data"
+    - artifact: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 7"
+      used_for: "Relational profile model and relation tables"
+  T-gallery-cms-crud:
+    - artifact: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 8"
+      used_for: "Gallery album, item, category and publication consent requirements"
+  T-marketplace-payment-crud:
+    - artifact: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 10"
+      used_for: "Standard payment terms and milestone validation"
+  T-navigation-depth-safety:
+    - artifact: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 13"
+      used_for: "Hierarchical navigation and three-level limit"
+evidence_mapping:
+  T-profile-cms-relations:
+    - upstream: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 7"
+      output: "src/app/admin/actions.ts"
+      evidence: "Production build and Prisma validation passed"
+  T-gallery-cms-crud:
+    - upstream: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 8"
+      output: "src/app/admin/(dashboard)/[section]/page.tsx"
+      evidence: "Production build passed"
+  T-marketplace-payment-crud:
+    - upstream: "SERVICE MARKETPLACE & ADVANCED CMS.md#PART 10"
+      output: "src/app/admin/actions.ts"
+      evidence: "Payment totals validation implemented"
+traceability:
+  - requirement: "Team profile CMS"
+    plan_item: "PART 3, PART 7"
+    task: "T-profile-cms-relations"
+    files: ["src/app/admin/actions.ts", "src/app/admin/(dashboard)/[section]/page.tsx"]
+    status: "completed"
+  - requirement: "Gallery CMS"
+    plan_item: "PART 8"
+    task: "T-gallery-cms-crud"
+    files: ["src/app/admin/actions.ts", "src/app/admin/(dashboard)/[section]/page.tsx"]
+    status: "completed"
+  - requirement: "Payment plan CMS"
+    plan_item: "PART 10"
+    task: "T-marketplace-payment-crud"
+    files: ["src/app/admin/actions.ts", "src/app/admin/(dashboard)/[section]/page.tsx"]
+    status: "completed"
+  - requirement: "Nested navigation CMS"
+    plan_item: "PART 13"
+    task: "T-navigation-depth-safety"
+    files: ["src/app/admin/actions.ts"]
+    status: "completed"
+protocol_violation: false
+errors: []
 warnings:
   - severity: MEDIUM
-    message: "CMS seed, migrations and live PostgreSQL CRUD require user-provided database credentials."
-  - severity: MEDIUM
-    message: "GitHub OAuth and initial administrator allowlist require AUTH_* and ADMIN_EMAILS values."
-  - severity: MEDIUM
-    message: "Vercel Blob uploads are not fully wired and require BLOB_READ_WRITE_TOKEN."
+    message: "Live server endpoint probes were not run because the server start permission was denied."
+  - severity: LOW
+    message: "ESLint reports four pre-existing unused-variable warnings in the modernization runtime hook."
+test_results:
+  unit:
+    command: "npm test"
+    passed: 2
+    failed: 0
+    skipped: 0
+  lint:
+    command: "npm run lint"
+    passed: true
+    failed: 0
+    warnings: 4
+  build:
+    command: "npm run build"
+    passed: true
+    failed: 0
+  prisma:
+    command: "prisma validate"
+    passed: true
+    failed: 0

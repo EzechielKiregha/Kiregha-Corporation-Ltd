@@ -1,23 +1,70 @@
-batch_id: kiregha-master-brief-phase-1
-status: implemented
-completed_tasks:
-  - repository-inspection
-  - nextjs-scaffold
-  - brand-tokens
-  - public-navigation
-  - homepage
-  - periodic-elements
-  - process-page
-  - work-page
-  - story-page
-  - contact-form
-  - postgres-schema
-  - authentication-shell
-  - admin-shell
-  - seo-sitemap
-  - security-headers
-  - deployment-documentation
-tests:
-  unit: passed
-  lint: passed_with_warnings
-  build: passed
+metadata:
+  generated: "2026-12-29"
+  source_tasks: "SERVICE MARKETPLACE & ADVANCED CMS.md"
+  last_updated: "2026-12-29"
+summary:
+  total_tasks: 6
+  completed_tasks: 6
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+tasks:
+  - task_id: "T-profile-cms-relations"
+    description: "Complete member profile relationship CRUD"
+    status: "completed"
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm test"
+        passed: 2
+        failed: 0
+    upstream_trace:
+      plan_item: "PART 3, PART 7"
+      requirements: ["Team profiles", "Relational profile records"]
+  - task_id: "T-gallery-cms-crud"
+    description: "Complete gallery album, item and category CRUD"
+    status: "completed"
+    verification:
+      build_passed: true
+    upstream_trace:
+      plan_item: "PART 8"
+      requirements: ["Gallery administration", "Consent and rights"]
+  - task_id: "T-marketplace-payment-crud"
+    description: "Complete payment plan and milestone administration"
+    status: "completed"
+    verification:
+      build_passed: true
+    upstream_trace:
+      plan_item: "PART 10"
+      requirements: ["Payment plans", "Conditional loyalty discount"]
+  - task_id: "T-navigation-depth-safety"
+    description: "Prevent circular or excessive navigation nesting"
+    status: "completed"
+    verification:
+      build_passed: true
+    upstream_trace:
+      plan_item: "PART 13"
+      requirements: ["Nested navigation"]
+  - task_id: "T-service-enquiry-management"
+    description: "Complete private service enquiry review"
+    status: "completed"
+    verification:
+      build_passed: true
+    upstream_trace:
+      plan_item: "PART 11"
+      requirements: ["Private enquiry management"]
+  - task_id: "T-dynamic-export-route"
+    description: "Fix authenticated CSV export Cache Components behavior"
+    status: "completed"
+    verification:
+      build_passed: true
+    upstream_trace:
+      plan_item: "PART 14"
+      requirements: ["Authenticated export"]
+pending_tasks: []
+untracked_changes: []
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Runtime endpoint probes remain pending"

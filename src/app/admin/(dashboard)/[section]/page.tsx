@@ -21,6 +21,16 @@ import {
   updateEnquiryAction,
   updateMediaAltAction,
   saveServiceOfferAction,
+  saveGalleryCategoryAction,
+  saveGalleryAlbumAction,
+  saveGalleryItemAction,
+  savePaymentPlanAction,
+  savePaymentMilestoneAction,
+  saveMemberProfileRecordAction,
+  saveMemberRelationshipAction,
+  updateServiceEnquiryAction,
+  saveMemberExpertiseAction,
+  saveMemberBookAction,
 } from "@/app/admin/actions";
 import { MediaUploader } from "@/components/admin/media-uploader";
 import { ContentDialog } from "@/components/admin/content-dialog";
@@ -291,20 +301,24 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
   }
 
   if (section === "gallery") {
-    const [albums, items, categories] = await Promise.all([
+    const [albums, items, categories, media, projects, members] = await Promise.all([
       db.galleryAlbum.findMany({ include: { category: true, coverMediaAsset: true }, orderBy: [{ position: "asc" }, { updatedAt: "desc" }] }),
-      db.galleryItem.findMany({ include: { album: true, mediaAsset: true }, orderBy: { position: "asc" }, take: 100 }),
+      db.galleryItem.findMany({ include: { album: true, mediaAsset: true, members: { include: { member: true } } }, orderBy: { position: "asc" }, take: 100 }),
       db.galleryCategory.findMany({ orderBy: { position: "asc" } }),
+      db.mediaAsset.findMany({ orderBy: { createdAt: "desc" } }),
+      db.teamMember.findMany({ orderBy: { position: "asc" } }),
+      db.project.findMany({ orderBy: { position: "asc" } }),
+      db.teamMember.findMany({ orderBy: { position: "asc" } }),
     ]);
     return (
       <>
         <SectionHeading {...label} />
-        <div className="admin-record-toolbar"><h2 className="admin-section-title">Albums · {albums.length}</h2></div>
-        {albums.length ? <div className="admin-record-list">{albums.map((album) => <article className="admin-record-row" key={album.id}><div className="admin-record-row-main"><b>{album.title}</b><span>{album.category?.name ?? "Uncategorized"} · {album.location ?? "Location not set"}</span></div><div className="admin-record-actions"><StatusBadge>{album.status}</StatusBadge><DeleteForm entity="gallery-album" id={album.id} /></div></article>)}</div> : <div className="admin-empty-state"><h2>No gallery albums</h2><p>Upload approved photographs to the Media module, then associate them with a gallery album.</p></div>}
-        <div className="admin-record-toolbar"><h2 className="admin-section-title">Images · {items.length}</h2></div>
-        {items.length ? <div className="admin-record-list">{items.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.title ?? item.album.title}</b><span>{item.published ? "Published" : "Draft"} · Consent: {item.consentConfirmed ? "confirmed" : "required"} · Rights: {item.rightsConfirmed ? "confirmed" : "required"}</span></div></article>)}</div> : null}
-        <div className="admin-record-toolbar"><h2 className="admin-section-title">Categories · {categories.length}</h2></div>
-        <div className="admin-record-list">{categories.map((category) => <article className="admin-record-row" key={category.id}><div className="admin-record-row-main"><b>{category.name}</b><span>{category.enabled ? "Enabled" : "Disabled"}</span></div></article>)}</div>
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Albums · {albums.length}</h2><ContentDialog title="Create gallery album" triggerLabel="Add album" triggerClassName="admin-create-trigger"><GalleryAlbumForm categories={categories} media={media} /></ContentDialog></div>
+        {albums.length ? <div className="admin-record-list">{albums.map((album) => <article className="admin-record-row" key={album.id}><div className="admin-record-row-main"><b>{album.title}</b><span>{album.category?.name ?? "Uncategorized"} · {album.location ?? "Location not set"}</span></div><div className="admin-record-actions"><StatusBadge>{album.status}</StatusBadge><ContentDialog title={`Edit ${album.title}`} triggerLabel="Edit"><GalleryAlbumForm album={album} categories={categories} media={media} /><DeleteForm entity="gallery-album" id={album.id} /></ContentDialog></div></article>)}</div> : <div className="admin-empty-state"><h2>No gallery albums</h2><p>Create an album only for confirmed, approved activity.</p></div>}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Images · {items.length}</h2><ContentDialog title="Add gallery image" triggerLabel="Add image" triggerClassName="admin-create-trigger"><GalleryItemForm albums={albums} categories={categories} media={media} projects={projects} members={members} /></ContentDialog></div>
+        {items.length ? <div className="admin-record-list">{items.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.title ?? item.album.title}</b><span>{item.published ? "Published" : "Draft"} · Consent: {item.consentConfirmed ? "confirmed" : "required"} · Rights: {item.rightsConfirmed ? "confirmed" : "required"}</span></div><div className="admin-record-actions"><StatusBadge>{item.published ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${item.title ?? item.album.title}`} triggerLabel="Edit"><GalleryItemForm item={item} albums={albums} categories={categories} media={media} projects={projects} members={members} /><DeleteForm entity="gallery-item" id={item.id} /></ContentDialog></div></article>)}</div> : null}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Categories · {categories.length}</h2><ContentDialog title="Create gallery category" triggerLabel="Add category" triggerClassName="admin-create-trigger"><GalleryCategoryForm /></ContentDialog></div>
+        <div className="admin-record-list">{categories.map((category) => <article className="admin-record-row" key={category.id}><div className="admin-record-row-main"><b>{category.name}</b><span>{category.enabled ? "Enabled" : "Disabled"} · /gallery?category={category.slug}</span></div><div className="admin-record-actions"><ContentDialog title={`Edit ${category.name}`} triggerLabel="Edit"><GalleryCategoryForm category={category} /><DeleteForm entity="gallery-category" id={category.id} /></ContentDialog></div></article>)}</div>
       </>
     );
   }
@@ -328,7 +342,8 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        {records.length ? <div className="admin-record-list">{records.map((plan) => <article className="admin-record-row" key={plan.id}><div className="admin-record-row-main"><b>{plan.name}</b><span>{plan.milestones.map((milestone) => `${milestone.percentage}% ${milestone.label}`).join(" · ")}</span></div><div className="admin-record-actions"><StatusBadge>{plan.enabled ? "PUBLISHED" : "DRAFT"}</StatusBadge></div></article>)}</div> : <div className="admin-empty-state"><h2>No payment plans</h2><p>The seed creates the standard arrangement.</p></div>}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Payment plans · {records.length}</h2><ContentDialog title="Create payment plan" triggerLabel="Add plan" triggerClassName="admin-create-trigger"><PaymentPlanForm /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((plan) => <article className="admin-record-row" key={plan.id}><div className="admin-record-row-main"><b>{plan.name}</b><span>{plan.milestones.map((milestone) => `${milestone.percentage}% ${milestone.label}`).join(" · ")}</span></div><div className="admin-record-actions"><StatusBadge>{plan.enabled ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${plan.name}`} triggerLabel="Edit"><PaymentPlanForm plan={plan} /><div className="admin-subsection"><h3>Milestones</h3><PaymentMilestoneForm planId={plan.id} />{plan.milestones.map((milestone) => <details className="admin-record admin-record-nested" key={milestone.id}><summary>{milestone.label}<span>{milestone.percentage}%</span></summary><PaymentMilestoneForm planId={plan.id} milestone={milestone} /><DeleteForm entity="payment-milestone" id={milestone.id} /></details>)}</div><DeleteForm entity="payment-plan" id={plan.id} /></ContentDialog></div></article>)}</div> : <div className="admin-empty-state"><h2>No payment plans</h2><p>The seed creates the standard arrangement.</p></div>}
       </>
     );
   }
@@ -338,18 +353,56 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
     return (
       <>
         <SectionHeading {...label} />
-        {records.length ? <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.fullName} · {item.offer.title}</b><span>{item.email} · {item.createdAt.toLocaleDateString()} · {item.status}</span></div><div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge></div></article>)}</div> : <div className="admin-empty-state"><h2>No service enquiries</h2><p>Marketplace enquiries are private and will appear here.</p></div>}
+        {records.length ? <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.fullName} · {item.offer.title}</b><span>{item.email} · {item.createdAt.toLocaleDateString()} · {item.status}</span></div><div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Enquiry from ${item.fullName}`} triggerLabel="Review"><div className="admin-record-content"><p><b>Email:</b> {item.email}</p>{item.phone ? <p><b>Phone:</b> {item.phone}</p> : null}{item.companyName ? <p><b>Company:</b> {item.companyName}</p> : null}<p><b>Preferred contact:</b> {item.preferredMethod}</p><p className="admin-long-text">{item.projectDescription}</p></div><AdminActionForm action={updateServiceEnquiryAction} className="admin-form-grid"><input type="hidden" name="id" value={item.id} /><label className="admin-field"><span>Status</span><select name="status" defaultValue={item.status}><option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="IN_PROGRESS">In progress</option><option value="CLOSED">Closed</option><option value="SPAM">Spam</option></select></label><Area label="Internal notes" name="internalNotes" defaultValue={item.internalNotes} /></AdminActionForm></ContentDialog></div></article>)}</div> : <div className="admin-empty-state"><h2>No service enquiries</h2><p>Marketplace enquiries are private and will appear here.</p></div>}
       </>
     );
   }
 
   if (section === "team") {
-    const records = await db.teamMember.findMany({ orderBy: { position: "asc" } });
+    const [records, projects, products, elements] = await Promise.all([
+      db.teamMember.findMany({
+        include: {
+          experiences: { orderBy: { position: "asc" } },
+          educations: { orderBy: { position: "asc" } },
+          certifications: { orderBy: { position: "asc" } },
+          milestones: { orderBy: { position: "asc" } },
+          values: { orderBy: { position: "asc" } },
+          channels: { orderBy: { position: "asc" } },
+          links: { orderBy: { position: "asc" } },
+          expertise: { include: { expertise: true }, orderBy: { position: "asc" } },
+          books: { include: { book: true }, orderBy: { position: "asc" } },
+          projects: { include: { project: true }, orderBy: { position: "asc" } },
+          products: { include: { product: true }, orderBy: { position: "asc" } },
+          services: { include: { element: true }, orderBy: { position: "asc" } },
+        },
+        orderBy: { position: "asc" },
+      }),
+      db.project.findMany({ orderBy: { position: "asc" } }),
+      db.product.findMany({ orderBy: { position: "asc" } }),
+      db.elementService.findMany({ orderBy: { position: "asc" } }),
+    ]);
     return (
       <>
         <SectionHeading {...label} />
         <div className="admin-record-toolbar"><h2 className="admin-section-title">Team · {records.length}</h2><ContentDialog title="Add team member" triggerLabel="Add member" triggerClassName="admin-create-trigger"><TeamForm /></ContentDialog></div>
-        <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.name}</b><span>{item.role}</span></div><div className="admin-record-actions"><StatusBadge>{item.published ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${item.name}`} triggerLabel="Edit"><TeamForm item={item} /><DeleteForm entity="team" id={item.id} /></ContentDialog></div></article>)}</div>
+        <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.name}</b><span>{item.role} · {item.experiences.length} experiences · {item.projects.length} projects</span></div><div className="admin-record-actions"><StatusBadge>{item.published ? "PUBLISHED" : "DRAFT"}</StatusBadge><ContentDialog title={`Edit ${item.name}`} triggerLabel="Manage profile"><TeamForm item={item} />
+          <div className="admin-subsection"><h3>Biography records</h3>
+            <details className="admin-record admin-record-nested"><summary>Experience · {item.experiences.length}</summary><MemberProfileRecordForm memberId={item.id} entity="experience" />{item.experiences.map((record) => <details key={record.id}><summary>{record.role}</summary><MemberProfileRecordForm memberId={item.id} entity="experience" record={record} /><DeleteForm entity="member-experience" id={record.id} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Education · {item.educations.length}</summary><MemberProfileRecordForm memberId={item.id} entity="education" />{item.educations.map((record) => <details key={record.id}><summary>{record.qualification}</summary><MemberProfileRecordForm memberId={item.id} entity="education" record={record} /><DeleteForm entity="member-education" id={record.id} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Certifications · {item.certifications.length}</summary><MemberProfileRecordForm memberId={item.id} entity="certification" />{item.certifications.map((record) => <details key={record.id}><summary>{record.name}</summary><MemberProfileRecordForm memberId={item.id} entity="certification" record={record} /><DeleteForm entity="member-certification" id={record.id} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Milestones · {item.milestones.length}</summary><MemberProfileRecordForm memberId={item.id} entity="milestone" />{item.milestones.map((record) => <details key={record.id}><summary>{record.year} · {record.title}</summary><MemberProfileRecordForm memberId={item.id} entity="milestone" record={record} /><DeleteForm entity="member-milestone" id={record.id} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Values · {item.values.length}</summary><MemberProfileRecordForm memberId={item.id} entity="value" />{item.values.map((record) => <details key={record.id}><summary>{record.title}</summary><MemberProfileRecordForm memberId={item.id} entity="value" record={record} /><DeleteForm entity="member-value" id={record.id} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Official channels · {item.channels.length}</summary><MemberProfileRecordForm memberId={item.id} entity="channel" />{item.channels.map((record) => <details key={record.id}><summary>{record.label}</summary><MemberProfileRecordForm memberId={item.id} entity="channel" record={record} /><DeleteForm entity="member-channel" id={record.id} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Go Further links · {item.links.length}</summary><MemberProfileRecordForm memberId={item.id} entity="link" />{item.links.map((record) => <details key={record.id}><summary>{record.label}</summary><MemberProfileRecordForm memberId={item.id} entity="link" record={record} /><DeleteForm entity="member-link" id={record.id} /></details>)}</details>
+          </div>
+          <div className="admin-subsection"><h3>Relationships</h3>
+            <details className="admin-record admin-record-nested"><summary>Expertise · {item.expertise.length}</summary><MemberExpertiseForm memberId={item.id} />{item.expertise.map((record) => <details key={record.id}><summary>{record.expertise.name}</summary><MemberExpertiseForm memberId={item.id} record={record} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Books · {item.books.length}</summary><MemberBookForm memberId={item.id} />{item.books.map((record) => <details key={`${record.memberId}-${record.bookId}-${record.relationshipType}`}><summary>{record.book.title}</summary><MemberBookForm memberId={item.id} record={record} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Projects · {item.projects.length}</summary><MemberRelationshipForm memberId={item.id} entity="project" projects={projects} />{item.projects.map((record) => <details key={record.projectId}><summary>{record.project.name}</summary><MemberRelationshipForm memberId={item.id} entity="project" projects={projects} relationship={record} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Products · {item.products.length}</summary><MemberRelationshipForm memberId={item.id} entity="product" products={products} />{item.products.map((record) => <details key={record.productId}><summary>{record.product.name}</summary><MemberRelationshipForm memberId={item.id} entity="product" products={products} relationship={record} /></details>)}</details>
+            <details className="admin-record admin-record-nested"><summary>Services · {item.services.length}</summary><MemberRelationshipForm memberId={item.id} entity="service" elements={elements} />{item.services.map((record) => <details key={record.elementId}><summary>{record.element.title}</summary><MemberRelationshipForm memberId={item.id} entity="service" elements={elements} relationship={record} /></details>)}</details>
+          </div>
+          <DeleteForm entity="team" id={item.id} /></ContentDialog></div></article>)}</div>
       </>
     );
   }
@@ -626,6 +679,8 @@ function NavigationForm({ item }: { item?: Awaited<ReturnType<typeof db.navigati
       <Field label="URL path" name="href" defaultValue={item?.href} required />
       <Field label="Order" name="position" type="number" defaultValue={item?.position ?? 0} />
       <Field label="Parent item ID (leave blank for top level)" name="parentId" defaultValue={item?.parentId} />
+      <Field label="Icon name" name="icon" defaultValue={item?.icon} />
+      <Area label="Description" name="description" defaultValue={item?.description} />
       <div className="admin-check-row"><Check label="Enabled" name="enabled" defaultChecked={item?.enabled ?? true} /><Check label="CTA style" name="isCta" defaultChecked={item?.isCta} /><Check label="Open in new tab" name="openInNewTab" defaultChecked={item?.openInNewTab} /></div>
     </AdminActionForm>
   );
@@ -676,6 +731,220 @@ function ProcessForm({ item }: { item?: Awaited<ReturnType<typeof db.processStep
       <Field label="Icon name" name="icon" defaultValue={item?.icon} />
       <Field label="Order" name="position" type="number" defaultValue={item?.position ?? 0} />
       <Check label="Enabled" name="enabled" defaultChecked={item?.enabled ?? true} />
+    </AdminActionForm>
+  );
+}
+
+function GalleryCategoryForm({ category }: { category?: { id: string; name: string; slug: string; position: number; enabled: boolean } }) {
+  return (
+    <AdminActionForm action={saveGalleryCategoryAction} className="admin-form-grid">
+      {category ? <input type="hidden" name="id" value={category.id} /> : null}
+      <Field label="Category name" name="name" defaultValue={category?.name} required />
+      <Field label="URL slug" name="slug" defaultValue={category?.slug} required />
+      <Field label="Position" name="position" type="number" defaultValue={category?.position ?? 0} />
+      <Check label="Enabled" name="enabled" defaultChecked={category?.enabled ?? true} />
+    </AdminActionForm>
+  );
+}
+
+type GalleryAlbumFormRecord = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  categoryId: string | null;
+  date: Date | null;
+  location: string | null;
+  coverMediaAssetId: string | null;
+  featured: boolean;
+  status: string;
+  visible: boolean;
+  position: number;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  noIndex: boolean;
+};
+
+function GalleryAlbumForm({ album, categories, media }: {
+  album?: GalleryAlbumFormRecord;
+  categories: { id: string; name: string }[];
+  media: { id: string; name: string }[];
+}) {
+  return (
+    <AdminActionForm action={saveGalleryAlbumAction} className="admin-form-grid">
+      {album ? <input type="hidden" name="id" value={album.id} /> : null}
+      <Field label="Album title" name="title" defaultValue={album?.title} required />
+      <Field label="URL slug" name="slug" defaultValue={album?.slug} required />
+      <Area label="Description" name="description" defaultValue={album?.description} />
+      <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue={album?.categoryId ?? ""}><option value="">Uncategorized</option>{categories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}</select></label>
+      <Field label="Date" name="date" type="date" defaultValue={album?.date ? album.date.toISOString().slice(0, 10) : ""} />
+      <Field label="Location" name="location" defaultValue={album?.location} />
+      <label className="admin-field"><span>Cover media</span><select name="coverMediaAssetId" defaultValue={album?.coverMediaAssetId ?? ""}><option value="">No cover</option>{media.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
+      <StatusField defaultValue={album?.status ?? "DRAFT"} />
+      <Field label="Position" name="position" type="number" defaultValue={album?.position ?? 0} />
+      <Field label="SEO title" name="seoTitle" defaultValue={album?.seoTitle} />
+      <Area label="SEO description" name="seoDescription" defaultValue={album?.seoDescription} />
+      <div className="admin-check-row"><Check label="Featured" name="featured" defaultChecked={album?.featured} /><Check label="Visible" name="visible" defaultChecked={album?.visible ?? true} /><Check label="No index" name="noIndex" defaultChecked={album?.noIndex} /></div>
+    </AdminActionForm>
+  );
+}
+
+type GalleryItemFormRecord = {
+  id: string;
+  albumId: string;
+  mediaAssetId: string;
+  title: string | null;
+  caption: string | null;
+  altText: string | null;
+  categoryId: string | null;
+  capturedAt: Date | null;
+  featured: boolean;
+  published: boolean;
+  position: number;
+  consentConfirmed: boolean;
+  rightsConfirmed: boolean;
+  projectId: string | null;
+  members: { memberId: string }[];
+};
+
+function GalleryItemForm({ item, albums, categories, media, projects, members }: {
+  item?: GalleryItemFormRecord;
+  albums: { id: string; title: string }[];
+  categories: { id: string; name: string }[];
+  media: { id: string; name: string }[];
+  projects: { id: string; name: string }[];
+  members: { id: string; name: string }[];
+}) {
+  return (
+    <AdminActionForm action={saveGalleryItemAction} className="admin-form-grid">
+      {item ? <input type="hidden" name="id" value={item.id} /> : null}
+      <label className="admin-field"><span>Album</span><select name="albumId" defaultValue={item?.albumId ?? ""} required>{albums.map((album) => <option value={album.id} key={album.id}>{album.title}</option>)}</select></label>
+      <label className="admin-field"><span>Media asset</span><select name="mediaAssetId" defaultValue={item?.mediaAssetId ?? ""} required>{media.map((asset) => <option value={asset.id} key={asset.id}>{asset.name}</option>)}</select></label>
+      <Field label="Title" name="title" defaultValue={item?.title} />
+      <Area label="Caption" name="caption" defaultValue={item?.caption} />
+      <Area label="Alternative text" name="altText" defaultValue={item?.altText} />
+      <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue={item?.categoryId ?? ""}><option value="">No category</option>{categories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}</select></label>
+      <label className="admin-field"><span>Project</span><select name="projectId" defaultValue={item?.projectId ?? ""}><option value="">No project</option>{projects.map((project) => <option value={project.id} key={project.id}>{project.name}</option>)}</select></label>
+      <Field label="Captured at" name="capturedAt" type="date" defaultValue={item?.capturedAt ? item.capturedAt.toISOString().slice(0, 10) : ""} />
+      <div className="admin-check-row"><span>Tagged members</span>{members.map((member) => <label className="admin-check" key={member.id}><input type="checkbox" name="memberIds" value={member.id} defaultChecked={item?.members.some((tag) => tag.memberId === member.id)} /><span>{member.name}</span></label>)}</div>
+      <Field label="Position" name="position" type="number" defaultValue={item?.position ?? 0} />
+      <div className="admin-check-row"><Check label="Featured" name="featured" defaultChecked={item?.featured} /><Check label="Published" name="published" defaultChecked={item?.published} /><Check label="Consent confirmed" name="consentConfirmed" defaultChecked={item?.consentConfirmed} /><Check label="Rights confirmed" name="rightsConfirmed" defaultChecked={item?.rightsConfirmed} /></div>
+    </AdminActionForm>
+  );
+}
+
+function PaymentPlanForm({ plan }: { plan?: { id: string; name: string; description: string | null; isDefault: boolean; enabled: boolean; position: number } }) {
+  return (
+    <AdminActionForm action={savePaymentPlanAction} className="admin-form-grid">
+      {plan ? <input type="hidden" name="id" value={plan.id} /> : null}
+      <Field label="Plan name" name="name" defaultValue={plan?.name} required />
+      <Area label="Description" name="description" defaultValue={plan?.description} />
+      <Field label="Position" name="position" type="number" defaultValue={plan?.position ?? 0} />
+      <div className="admin-check-row"><Check label="Default plan" name="isDefault" defaultChecked={plan?.isDefault} /><Check label="Enabled" name="enabled" defaultChecked={plan?.enabled ?? true} /></div>
+    </AdminActionForm>
+  );
+}
+
+function PaymentMilestoneForm({ planId, milestone }: { planId: string; milestone?: { id: string; label: string; percentage: number; description: string | null; isConditionalDiscount: boolean; conditionText: string | null; position: number } }) {
+  return (
+    <AdminActionForm action={savePaymentMilestoneAction} className="admin-form-grid">
+      <input type="hidden" name="paymentPlanId" value={planId} />
+      {milestone ? <input type="hidden" name="id" value={milestone.id} /> : null}
+      <Field label="Milestone label" name="label" defaultValue={milestone?.label} required />
+      <Field label="Percentage" name="percentage" type="number" defaultValue={milestone?.percentage ?? 0} required />
+      <Area label="Description" name="description" defaultValue={milestone?.description} />
+      <Area label="Conditional discount text" name="conditionText" defaultValue={milestone?.conditionText} />
+      <Field label="Position" name="position" type="number" defaultValue={milestone?.position ?? 0} />
+      <Check label="Conditional discount" name="isConditionalDiscount" defaultChecked={milestone?.isConditionalDiscount} />
+    </AdminActionForm>
+  );
+}
+
+function MemberExpertiseForm({ memberId, record }: { memberId: string; record?: unknown }) {
+  return (
+    <AdminActionForm action={saveMemberExpertiseAction} className="admin-form-grid">
+      <input type="hidden" name="memberId" value={memberId} />
+      <Field label="Expertise name" name="name" defaultValue={record && typeof record === "object" && "expertise" in record && typeof record.expertise === "object" && record.expertise && "name" in record.expertise ? String(record.expertise.name ?? "") : ""} required />
+      <Field label="Category" name="category" defaultValue={record && typeof record === "object" && "expertise" in record && typeof record.expertise === "object" && record.expertise && "category" in record.expertise ? String(record.expertise.category ?? "") : ""} />
+      <Area label="Description" name="description" defaultValue={record && typeof record === "object" && "description" in record ? String(record.description ?? "") : ""} />
+      <Field label="Skill level" name="skillLevel" defaultValue={record && typeof record === "object" && "skillLevel" in record ? String(record.skillLevel ?? "") : ""} />
+      <Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} />
+      <Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+    </AdminActionForm>
+  );
+}
+
+function MemberBookForm({ memberId, record }: { memberId: string; record?: unknown }) {
+  return (
+    <AdminActionForm action={saveMemberBookAction} className="admin-form-grid">
+      <input type="hidden" name="memberId" value={memberId} />
+      <Field label="Book title" name="title" defaultValue={record && typeof record === "object" && "book" in record && typeof record.book === "object" && record.book && "title" in record.book ? String(record.book.title ?? "") : ""} required />
+      <Field label="Author" name="author" defaultValue={record && typeof record === "object" && "book" in record && typeof record.book === "object" && record.book && "author" in record.book ? String(record.book.author ?? "") : ""} />
+      <Field label="Cover URL" name="coverUrl" defaultValue={record && typeof record === "object" && "book" in record && typeof record.book === "object" && record.book && "coverUrl" in record.book ? String(record.book.coverUrl ?? "") : ""} />
+      <Field label="Book URL" name="linkUrl" defaultValue={record && typeof record === "object" && "book" in record && typeof record.book === "object" && record.book && "linkUrl" in record.book ? String(record.book.linkUrl ?? "") : ""} />
+      <Field label="ISBN" name="isbn" defaultValue={record && typeof record === "object" && "book" in record && typeof record.book === "object" && record.book && "isbn" in record.book ? String(record.book.isbn ?? "") : ""} />
+      <label className="admin-field"><span>Relationship</span><select name="relationshipType" defaultValue={record && typeof record === "object" && "relationshipType" in record ? String(record.relationshipType) : "READ"}><option value="READ">Read</option><option value="AUTHORED">Authored</option><option value="RECOMMENDED">Recommended</option></select></label>
+      <Area label="Note" name="note" defaultValue={record && typeof record === "object" && "note" in record ? String(record.note ?? "") : ""} />
+      <Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} />
+      <Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+    </AdminActionForm>
+  );
+}
+
+function MemberProfileRecordForm({ memberId, entity, record }: {
+  memberId: string;
+  entity: "experience" | "education" | "certification" | "milestone" | "value" | "channel" | "link";
+  record?: unknown;
+}) {
+  return (
+    <AdminActionForm action={saveMemberProfileRecordAction} className="admin-form-grid">
+      <input type="hidden" name="memberId" value={memberId} />
+      <input type="hidden" name="entity" value={entity} />
+      {record && typeof record === "object" && "id" in record ? <input type="hidden" name="id" value={String(record.id)} /> : null}
+      {entity === "experience" ? <>
+        <Field label="Role" name="role" defaultValue={record && typeof record === "object" && "role" in record ? String(record.role ?? "") : ""} required />
+        <Field label="Organization" name="organization" defaultValue={record && typeof record === "object" && "organization" in record ? String(record.organization ?? "") : ""} required />
+        <Field label="Location" name="location" defaultValue={record && typeof record === "object" && "location" in record ? String(record.location ?? "") : ""} />
+        <Area label="Description" name="description" defaultValue={record && typeof record === "object" && "description" in record ? String(record.description ?? "") : ""} />
+        <Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} />
+        <Check label="Current role" name="current" defaultChecked={Boolean(record && typeof record === "object" && "current" in record && record.current)} /><Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+      </> : null}
+      {entity === "education" ? <>
+        <Field label="Institution" name="institution" defaultValue={record && typeof record === "object" && "institution" in record ? String(record.institution ?? "") : ""} required /><Field label="Qualification" name="qualification" defaultValue={record && typeof record === "object" && "qualification" in record ? String(record.qualification ?? "") : ""} required /><Field label="Period" name="period" defaultValue={record && typeof record === "object" && "period" in record ? String(record.period ?? "") : ""} /><Area label="Details" name="details" defaultValue={record && typeof record === "object" && "details" in record ? String(record.details ?? "") : ""} /><Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} /><Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+      </> : null}
+      {entity === "certification" ? <>
+        <Field label="Name" name="name" defaultValue={record && typeof record === "object" && "name" in record ? String(record.name ?? "") : ""} required /><Field label="Issuer" name="issuer" defaultValue={record && typeof record === "object" && "issuer" in record ? String(record.issuer ?? "") : ""} required /><Field label="Credential URL" name="credentialUrl" defaultValue={record && typeof record === "object" && "credentialUrl" in record ? String(record.credentialUrl ?? "") : ""} /><Area label="Description" name="description" defaultValue={record && typeof record === "object" && "description" in record ? String(record.description ?? "") : ""} /><Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} /><Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+      </> : null}
+      {entity === "milestone" ? <>
+        <Field label="Year" name="year" defaultValue={record && typeof record === "object" && "year" in record ? String(record.year ?? "") : ""} required /><Field label="Title" name="title" defaultValue={record && typeof record === "object" && "title" in record ? String(record.title ?? "") : ""} required /><Area label="Description" name="description" defaultValue={record && typeof record === "object" && "description" in record ? String(record.description ?? "") : ""} /><Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} /><Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+      </> : null}
+      {entity === "value" ? <>
+        <Field label="Value" name="title" defaultValue={record && typeof record === "object" && "title" in record ? String(record.title ?? "") : ""} required /><Area label="Description" name="description" defaultValue={record && typeof record === "object" && "description" in record ? String(record.description ?? "") : ""} /><Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} /><Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+      </> : null}
+      {entity === "channel" ? <>
+        <Field label="Label" name="label" defaultValue={record && typeof record === "object" && "label" in record ? String(record.label ?? "") : ""} required /><Field label="URL" name="url" defaultValue={record && typeof record === "object" && "url" in record ? String(record.url ?? "") : ""} required /><Field label="Icon" name="icon" defaultValue={record && typeof record === "object" && "icon" in record ? String(record.icon ?? "") : ""} /><Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} /><Check label="Public" name="public" defaultChecked={Boolean(record && typeof record === "object" && "public" in record ? record.public : true)} />
+      </> : null}
+      {entity === "link" ? <>
+        <Field label="Label" name="label" defaultValue={record && typeof record === "object" && "label" in record ? String(record.label ?? "") : ""} required /><Field label="URL" name="url" defaultValue={record && typeof record === "object" && "url" in record ? String(record.url ?? "") : ""} required /><Field label="Position" name="position" type="number" defaultValue={record && typeof record === "object" && "position" in record ? Number(record.position ?? 0) : 0} /><Check label="Visible" name="visible" defaultChecked={Boolean(record && typeof record === "object" && "visible" in record ? record.visible : true)} />
+      </> : null}
+    </AdminActionForm>
+  );
+}
+
+function MemberRelationshipForm({ memberId, entity, projects, products, elements, relationship }: {
+  memberId: string;
+  entity: "project" | "product" | "service";
+  projects?: { id: string; name: string }[];
+  products?: { id: string; name: string }[];
+  elements?: { id: string; title: string }[];
+  relationship?: unknown;
+}) {
+  return (
+    <AdminActionForm action={saveMemberRelationshipAction} className="admin-form-grid">
+      <input type="hidden" name="memberId" value={memberId} /><input type="hidden" name="entity" value={entity} />
+      {entity === "project" ? <><label className="admin-field"><span>Project</span><select name="projectId" defaultValue={relationship && typeof relationship === "object" && "projectId" in relationship ? String(relationship.projectId) : ""}>{projects?.map((project) => <option value={project.id} key={project.id}>{project.name}</option>)}</select></label><Field label="Contribution role" name="contributionRole" defaultValue={relationship && typeof relationship === "object" && "contributionRole" in relationship ? String(relationship.contributionRole ?? "") : ""} /><Area label="Contribution description" name="contributionDescription" defaultValue={relationship && typeof relationship === "object" && "contributionDescription" in relationship ? String(relationship.contributionDescription ?? "") : ""} /><Check label="Featured" name="featured" defaultChecked={Boolean(relationship && typeof relationship === "object" && "featured" in relationship && relationship.featured)} /><Check label="Visible" name="visible" defaultChecked={Boolean(relationship && typeof relationship === "object" && "visible" in relationship ? relationship.visible : true)} /></> : null}
+      {entity === "product" ? <><label className="admin-field"><span>Product</span><select name="productId" defaultValue={relationship && typeof relationship === "object" && "productId" in relationship ? String(relationship.productId) : ""}>{products?.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}</select></label><Field label="Relationship type" name="relationshipType" defaultValue={relationship && typeof relationship === "object" && "relationshipType" in relationship ? String(relationship.relationshipType ?? "") : ""} required /><Area label="Description" name="description" defaultValue={relationship && typeof relationship === "object" && "description" in relationship ? String(relationship.description ?? "") : ""} /><Check label="Visible" name="visible" defaultChecked={Boolean(relationship && typeof relationship === "object" && "visible" in relationship ? relationship.visible : true)} /></> : null}
+      {entity === "service" ? <><label className="admin-field"><span>Service element</span><select name="elementId" defaultValue={relationship && typeof relationship === "object" && "elementId" in relationship ? String(relationship.elementId) : ""}>{elements?.map((element) => <option value={element.id} key={element.id}>{element.title}</option>)}</select></label><Area label="Contribution" name="contribution" defaultValue={relationship && typeof relationship === "object" && "contribution" in relationship ? String(relationship.contribution ?? "") : ""} /><Check label="Visible" name="visible" defaultChecked={Boolean(relationship && typeof relationship === "object" && "visible" in relationship ? relationship.visible : true)} /></> : null}
     </AdminActionForm>
   );
 }
