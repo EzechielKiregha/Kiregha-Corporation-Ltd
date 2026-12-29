@@ -489,18 +489,44 @@ export async function saveTeamMemberAction(_: AdminActionState, data: FormData):
   return execute("TeamMember", async () => {
     const input = z.object({
       name: z.string().trim().min(1).max(160),
+      slug: slugSchema.nullable(),
       role: z.string().trim().min(1).max(160),
+      professionalHeadline: z.string().max(200).nullable(),
+      shortBiography: z.string().max(700).nullable(),
+      heroTitle: z.string().max(200).nullable(),
+      heroSubtitle: z.string().max(500).nullable(),
+      location: z.string().max(200).nullable(),
+      availability: z.string().max(300).nullable(),
+      coverImage: publicHrefSchema.nullable(),
+      founder: z.boolean(),
+      profileVisibility: z.boolean(),
       biography: z.string().max(3000).nullable(),
-      imageUrl: z.string().url().nullable(),
+      imageUrl: publicHrefSchema.nullable(),
       position: z.coerce.number().int().min(0),
       published: z.boolean(),
+      seoTitle: z.string().max(160).nullable(),
+      seoDescription: z.string().max(320).nullable(),
+      noIndex: z.boolean(),
     }).parse({
       name: text(data, "name"),
+      slug: optionalText(data, "slug"),
       role: text(data, "role"),
+      professionalHeadline: optionalText(data, "professionalHeadline"),
+      shortBiography: optionalText(data, "shortBiography"),
+      heroTitle: optionalText(data, "heroTitle"),
+      heroSubtitle: optionalText(data, "heroSubtitle"),
+      location: optionalText(data, "location"),
+      availability: optionalText(data, "availability"),
+      coverImage: optionalText(data, "coverImage"),
+      founder: data.get("founder") === "on",
+      profileVisibility: data.get("profileVisibility") === "on",
       biography: optionalText(data, "biography"),
       imageUrl: optionalText(data, "imageUrl"),
       position: text(data, "position") || "0",
       published: data.get("published") === "on",
+      seoTitle: optionalText(data, "seoTitle"),
+      seoDescription: optionalText(data, "seoDescription"),
+      noIndex: data.get("noIndex") === "on",
     });
     const id = text(data, "id");
     const socials = Object.fromEntries(
@@ -564,8 +590,17 @@ export async function saveSettingsAction(_: AdminActionState, data: FormData): P
       logoUrl: publicHrefSchema.nullable(),
       faviconUrl: publicHrefSchema.nullable(),
       contactEmail: z.email().nullable(),
+      companyEmail: z.email().nullable(),
       contactPhone: z.string().max(50).nullable(),
+      companyWhatsApp: z.string().max(50).nullable(),
+      companyPhone: z.string().max(50).nullable(),
       businessLocation: z.string().max(300).nullable(),
+      companyLocation: z.string().max(300).nullable(),
+      marketplaceCurrency: z.string().trim().length(3).regex(/^[A-Z]{3}$/),
+      galleryEnable: z.boolean(),
+      marketplaceEnable: z.boolean(),
+      memberProfilesEnable: z.boolean(),
+      contactInstructions: z.string().max(3000).nullable(),
       footerDescription: z.string().max(1000).nullable(),
       copyrightText: z.string().max(200).nullable(),
       globalSeoTitle: z.string().max(160).nullable(),
@@ -576,8 +611,17 @@ export async function saveSettingsAction(_: AdminActionState, data: FormData): P
       logoUrl: optionalText(data, "logoUrl"),
       faviconUrl: optionalText(data, "faviconUrl"),
       contactEmail: optionalText(data, "contactEmail"),
+      companyEmail: optionalText(data, "companyEmail"),
       contactPhone: optionalText(data, "contactPhone"),
+      companyWhatsApp: optionalText(data, "companyWhatsApp"),
+      companyPhone: optionalText(data, "companyPhone"),
       businessLocation: optionalText(data, "businessLocation"),
+      companyLocation: optionalText(data, "companyLocation"),
+      marketplaceCurrency: text(data, "marketplaceCurrency") || "USD",
+      galleryEnable: data.get("galleryEnable") === "on",
+      marketplaceEnable: data.get("marketplaceEnable") === "on",
+      memberProfilesEnable: data.get("memberProfilesEnable") === "on",
+      contactInstructions: optionalText(data, "contactInstructions"),
       footerDescription: optionalText(data, "footerDescription"),
       copyrightText: optionalText(data, "copyrightText"),
       globalSeoTitle: optionalText(data, "globalSeoTitle"),
@@ -604,6 +648,83 @@ export async function saveSettingsAction(_: AdminActionState, data: FormData): P
       : await db.siteSettings.create({ data: { ...input, socialLinks } });
     return settings.id;
   }, ["/admin/settings", "/", "/about", "/contact"]);
+}
+
+export async function saveServiceOfferAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
+  return execute("ServiceOffer", async () => {
+    const decimal = (value: string) => value ? value : null;
+    const input = z.object({
+      title: z.string().trim().min(1).max(180),
+      slug: slugSchema,
+      elementServiceId: z.string().min(1),
+      shortDescription: z.string().trim().min(1).max(500),
+      description: z.string().max(10000).nullable(),
+      scope: z.string().max(5000).nullable(),
+      deliverables: z.array(z.string()),
+      requirements: z.array(z.string()),
+      process: z.array(z.string()),
+      estimatedDuration: z.string().max(200).nullable(),
+      category: z.string().max(100).nullable(),
+      coverImage: publicHrefSchema.nullable(),
+      currency: z.string().trim().length(3).regex(/^[A-Z]{3}$/),
+      pricingMode: z.enum(["FIXED", "STARTING_AT", "RANGE", "REQUEST_QUOTE"]),
+      priceAmount: z.string().nullable(),
+      minimumPrice: z.string().nullable(),
+      maximumPrice: z.string().nullable(),
+      negotiability: z.enum(["NEGOTIABLE", "NON_NEGOTIABLE"]),
+      featured: z.boolean(),
+      status: statusSchema,
+      visible: z.boolean(),
+      position: z.coerce.number().int().min(0),
+      seoTitle: z.string().max(160).nullable(),
+      seoDescription: z.string().max(320).nullable(),
+      noIndex: z.boolean(),
+    }).superRefine((value, ctx) => {
+      const toNumber = (item: string | null) => item ? Number(item) : null;
+      const priceAmount = toNumber(value.priceAmount);
+      const minimum = toNumber(value.minimumPrice);
+      const maximum = toNumber(value.maximumPrice);
+      if (value.pricingMode === "FIXED" && (!priceAmount || priceAmount <= 0)) ctx.addIssue({ code: "custom", message: "Fixed pricing requires a positive amount." });
+      if (value.pricingMode === "STARTING_AT" && (!minimum || minimum <= 0)) ctx.addIssue({ code: "custom", message: "Starting-at pricing requires a positive minimum." });
+      if (value.pricingMode === "RANGE" && (!minimum || !maximum || minimum <= 0 || maximum <= 0 || maximum < minimum)) ctx.addIssue({ code: "custom", message: "Range pricing requires a valid minimum and maximum." });
+    }).parse({
+      title: text(data, "title"),
+      slug: text(data, "slug"),
+      elementServiceId: text(data, "elementServiceId"),
+      shortDescription: text(data, "shortDescription"),
+      description: optionalText(data, "description"),
+      scope: optionalText(data, "scope"),
+      deliverables: lines(data, "deliverables"),
+      requirements: lines(data, "requirements"),
+      process: lines(data, "process"),
+      estimatedDuration: optionalText(data, "estimatedDuration"),
+      category: optionalText(data, "category"),
+      coverImage: optionalText(data, "coverImage"),
+      currency: text(data, "currency") || "USD",
+      pricingMode: text(data, "pricingMode"),
+      priceAmount: decimal(text(data, "priceAmount")),
+      minimumPrice: decimal(text(data, "minimumPrice")),
+      maximumPrice: decimal(text(data, "maximumPrice")),
+      negotiability: text(data, "negotiability"),
+      featured: data.get("featured") === "on",
+      status: text(data, "status"),
+      visible: data.get("visible") === "on",
+      position: text(data, "position") || "0",
+      seoTitle: optionalText(data, "seoTitle"),
+      seoDescription: optionalText(data, "seoDescription"),
+      noIndex: data.get("noIndex") === "on",
+    });
+    const id = text(data, "id");
+    const { priceAmount, minimumPrice, maximumPrice, ...rest } = input;
+    const values = {
+      ...rest,
+      priceAmount: priceAmount ? priceAmount : null,
+      minimumPrice: minimumPrice ? minimumPrice : null,
+      maximumPrice: maximumPrice ? maximumPrice : null,
+    };
+    const saved = id ? await db.serviceOffer.update({ where: { id }, data: values }) : await db.serviceOffer.create({ data: values });
+    return saved.id;
+  }, ["/admin/marketplace", "/marketplace"]);
 }
 
 export async function updateEnquiryAction(_: AdminActionState, data: FormData): Promise<AdminActionState> {
@@ -642,6 +763,8 @@ export async function deleteRecordAction(_: AdminActionState, data: FormData): P
       case "team": await db.teamMember.delete({ where: { id } }); break;
       case "testimonial": await db.testimonial.delete({ where: { id } }); break;
       case "faq": await db.fAQ.delete({ where: { id } }); break;
+      case "service-offer": await db.serviceOffer.delete({ where: { id } }); break;
+      case "gallery-album": await db.galleryAlbum.delete({ where: { id } }); break;
       case "media": {
         const asset = await db.mediaAsset.findUnique({ where: { id } });
         if (!asset) throw new Error("Media asset was not found.");

@@ -20,6 +20,7 @@ import {
   updateAdministratorRoleAction,
   updateEnquiryAction,
   updateMediaAltAction,
+  saveServiceOfferAction,
 } from "@/app/admin/actions";
 import { MediaUploader } from "@/components/admin/media-uploader";
 import { ContentDialog } from "@/components/admin/content-dialog";
@@ -40,6 +41,10 @@ const labels: Record<string, { title: string; description: string }> = {
   users: { title: "Administrators", description: "Manage allowed administrator roles." },
   process: { title: "Process", description: "Edit the engineering delivery stages." },
   team: { title: "Team", description: "Manage team profiles. Unpublished profiles remain private." },
+  gallery: { title: "Gallery", description: "Manage published albums and approved gallery images." },
+  marketplace: { title: "Marketplace", description: "Manage service offers, pricing and publication." },
+  payments: { title: "Payment plans", description: "Manage reusable payment arrangements and milestones." },
+  "service-enquiries": { title: "Service enquiries", description: "Review private service and order enquiries." },
   testimonials: { title: "Testimonials", description: "Manage approved testimonials; none are published by default." },
   faqs: { title: "FAQs", description: "Manage public frequently asked questions." },
 };
@@ -281,6 +286,59 @@ export default async function AdminSectionPage({ params }: { params: Promise<{ s
         <SectionHeading {...label} />
         <div className="admin-record-toolbar"><h2 className="admin-section-title">Delivery stages · {records.length}</h2><ContentDialog title="Add process stage" triggerLabel="Add stage" triggerClassName="admin-create-trigger"><ProcessForm /></ContentDialog></div>
         <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.number} · {item.title}</b><span>{item.enabled ? "Enabled" : "Disabled"}</span></div><div className="admin-record-actions"><ContentDialog title={`Edit ${item.title}`} triggerLabel="Edit"><ProcessForm item={item} /><DeleteForm entity="process" id={item.id} /></ContentDialog></div></article>)}</div>
+      </>
+    );
+  }
+
+  if (section === "gallery") {
+    const [albums, items, categories] = await Promise.all([
+      db.galleryAlbum.findMany({ include: { category: true, coverMediaAsset: true }, orderBy: [{ position: "asc" }, { updatedAt: "desc" }] }),
+      db.galleryItem.findMany({ include: { album: true, mediaAsset: true }, orderBy: { position: "asc" }, take: 100 }),
+      db.galleryCategory.findMany({ orderBy: { position: "asc" } }),
+    ]);
+    return (
+      <>
+        <SectionHeading {...label} />
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Albums · {albums.length}</h2></div>
+        {albums.length ? <div className="admin-record-list">{albums.map((album) => <article className="admin-record-row" key={album.id}><div className="admin-record-row-main"><b>{album.title}</b><span>{album.category?.name ?? "Uncategorized"} · {album.location ?? "Location not set"}</span></div><div className="admin-record-actions"><StatusBadge>{album.status}</StatusBadge><DeleteForm entity="gallery-album" id={album.id} /></div></article>)}</div> : <div className="admin-empty-state"><h2>No gallery albums</h2><p>Upload approved photographs to the Media module, then associate them with a gallery album.</p></div>}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Images · {items.length}</h2></div>
+        {items.length ? <div className="admin-record-list">{items.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.title ?? item.album.title}</b><span>{item.published ? "Published" : "Draft"} · Consent: {item.consentConfirmed ? "confirmed" : "required"} · Rights: {item.rightsConfirmed ? "confirmed" : "required"}</span></div></article>)}</div> : null}
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Categories · {categories.length}</h2></div>
+        <div className="admin-record-list">{categories.map((category) => <article className="admin-record-row" key={category.id}><div className="admin-record-row-main"><b>{category.name}</b><span>{category.enabled ? "Enabled" : "Disabled"}</span></div></article>)}</div>
+      </>
+    );
+  }
+
+  if (section === "marketplace") {
+    const [records, elements] = await Promise.all([
+      db.serviceOffer.findMany({ include: { elementService: true }, orderBy: [{ position: "asc" }, { updatedAt: "desc" }] }),
+      db.elementService.findMany({ orderBy: { position: "asc" } }),
+    ]);
+    return (
+      <>
+        <SectionHeading {...label} />
+        <div className="admin-record-toolbar"><h2 className="admin-section-title">Service offers · {records.length}</h2><ContentDialog title="Create service offer" triggerLabel="Add offer" triggerClassName="admin-create-trigger"><ServiceOfferForm elements={elements} /></ContentDialog></div>
+        {records.length ? <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.title}</b><span>{item.elementService.symbol} · {item.elementService.elementName} · {item.currency} · {item.pricingMode}</span></div><div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge><ContentDialog title={`Edit ${item.title}`} triggerLabel="Edit"><ServiceOfferForm item={item} elements={elements} /><DeleteForm entity="service-offer" id={item.id} /></ContentDialog></div></article>)}</div> : <div className="admin-empty-state"><h2>No service offers</h2><p>Create a draft offer and configure its price before publication.</p></div>}
+      </>
+    );
+  }
+
+  if (section === "payments") {
+    const records = await db.servicePaymentPlan.findMany({ include: { milestones: { orderBy: { position: "asc" } } }, orderBy: { position: "asc" } });
+    return (
+      <>
+        <SectionHeading {...label} />
+        {records.length ? <div className="admin-record-list">{records.map((plan) => <article className="admin-record-row" key={plan.id}><div className="admin-record-row-main"><b>{plan.name}</b><span>{plan.milestones.map((milestone) => `${milestone.percentage}% ${milestone.label}`).join(" · ")}</span></div><div className="admin-record-actions"><StatusBadge>{plan.enabled ? "PUBLISHED" : "DRAFT"}</StatusBadge></div></article>)}</div> : <div className="admin-empty-state"><h2>No payment plans</h2><p>The seed creates the standard arrangement.</p></div>}
+      </>
+    );
+  }
+
+  if (section === "service-enquiries") {
+    const records = await db.serviceEnquiry.findMany({ include: { offer: true }, orderBy: { createdAt: "desc" }, take: 100 });
+    return (
+      <>
+        <SectionHeading {...label} />
+        {records.length ? <div className="admin-record-list">{records.map((item) => <article className="admin-record-row" key={item.id}><div className="admin-record-row-main"><b>{item.fullName} · {item.offer.title}</b><span>{item.email} · {item.createdAt.toLocaleDateString()} · {item.status}</span></div><div className="admin-record-actions"><StatusBadge>{item.status}</StatusBadge></div></article>)}</div> : <div className="admin-empty-state"><h2>No service enquiries</h2><p>Marketplace enquiries are private and will appear here.</p></div>}
       </>
     );
   }
@@ -581,8 +639,14 @@ function SettingsForm({ item }: { item?: Awaited<ReturnType<typeof db.siteSettin
         {item ? <input type="hidden" name="id" value={item.id} /> : null}
         <Field label="Company name" name="companyName" defaultValue={item?.companyName ?? "KIREGHA CORP"} required />
         <Field label="Contact email" name="contactEmail" defaultValue={item?.contactEmail} />
+        <Field label="Marketplace and company email" name="companyEmail" defaultValue={item?.companyEmail ?? item?.contactEmail} />
         <Field label="Contact phone" name="contactPhone" defaultValue={item?.contactPhone} />
+        <Field label="Company WhatsApp" name="companyWhatsApp" defaultValue={item?.companyWhatsApp} />
+        <Field label="Company phone" name="companyPhone" defaultValue={item?.companyPhone} />
         <Field label="Business location" name="businessLocation" defaultValue={item?.businessLocation} />
+        <Field label="Company location" name="companyLocation" defaultValue={item?.companyLocation} />
+        <Field label="Marketplace currency" name="marketplaceCurrency" defaultValue={item?.marketplaceCurrency ?? "USD"} />
+        <Area label="Contact instructions" name="contactInstructions" defaultValue={item?.contactInstructions} />
         <Field label="Logo URL" name="logoUrl" defaultValue={item?.logoUrl} />
         <Field label="Favicon URL" name="faviconUrl" defaultValue={item?.faviconUrl} />
         <Area label="Footer description" name="footerDescription" defaultValue={item?.footerDescription} />
@@ -595,6 +659,7 @@ function SettingsForm({ item }: { item?: Awaited<ReturnType<typeof db.siteSettin
         <Field label="Facebook URL" name="social_facebook" defaultValue={socialString(item?.socialLinks ?? {}, "facebook")} />
         <Field label="X URL" name="social_x" defaultValue={socialString(item?.socialLinks ?? {}, "x")} />
         <Field label="GitHub URL" name="social_github" defaultValue={socialString(item?.socialLinks ?? {}, "github")} />
+        <div className="admin-check-row"><Check label="Gallery enabled" name="galleryEnable" defaultChecked={item?.galleryEnable ?? true} /><Check label="Marketplace enabled" name="marketplaceEnable" defaultChecked={item?.marketplaceEnable ?? true} /><Check label="Member profiles enabled" name="memberProfilesEnable" defaultChecked={item?.memberProfilesEnable ?? true} /></div>
       </AdminActionForm>
     </>
   );
@@ -615,16 +680,60 @@ function ProcessForm({ item }: { item?: Awaited<ReturnType<typeof db.processStep
   );
 }
 
+function ServiceOfferForm({ item, elements }: {
+  item?: Awaited<ReturnType<typeof db.serviceOffer.findFirst>>;
+  elements: Awaited<ReturnType<typeof db.elementService.findMany>>;
+}) {
+  return (
+    <AdminActionForm action={saveServiceOfferAction} className="admin-form-grid">
+      {item ? <input type="hidden" name="id" value={item.id} /> : null}
+      <Field label="Offer title" name="title" defaultValue={item?.title} required />
+      <Field label="URL slug" name="slug" defaultValue={item?.slug} required />
+      <label className="admin-field"><span>Periodic element</span><select name="elementServiceId" defaultValue={item?.elementServiceId ?? ""} required>{elements.map((element) => <option value={element.id} key={element.id}>{element.symbol} · {element.elementName}</option>)}</select></label>
+      <Area label="Short description" name="shortDescription" defaultValue={item?.shortDescription} required />
+      <Area label="Detailed description" name="description" defaultValue={item?.description} />
+      <Area label="Scope" name="scope" defaultValue={item?.scope} />
+      <Area label="Deliverables (one per line)" name="deliverables" defaultValue={item?.deliverables.join("\n")} />
+      <Area label="Requirements (one per line)" name="requirements" defaultValue={item?.requirements.join("\n")} />
+      <Area label="Working process (one per line)" name="process" defaultValue={item?.process.join("\n")} />
+      <Field label="Estimated duration" name="estimatedDuration" defaultValue={item?.estimatedDuration} />
+      <Field label="Service category" name="category" defaultValue={item?.category} />
+      <Field label="Cover image URL" name="coverImage" defaultValue={item?.coverImage} />
+      <Field label="Currency" name="currency" defaultValue={item?.currency ?? "USD"} />
+      <label className="admin-field"><span>Pricing mode</span><select name="pricingMode" defaultValue={item?.pricingMode ?? "REQUEST_QUOTE"}><option value="FIXED">Fixed</option><option value="STARTING_AT">Starting at</option><option value="RANGE">Range</option><option value="REQUEST_QUOTE">Request quote</option></select></label>
+      <Field label="Fixed amount" name="priceAmount" type="number" defaultValue={item?.priceAmount?.toString()} />
+      <Field label="Minimum price" name="minimumPrice" type="number" defaultValue={item?.minimumPrice?.toString()} />
+      <Field label="Maximum price" name="maximumPrice" type="number" defaultValue={item?.maximumPrice?.toString()} />
+      <label className="admin-field"><span>Negotiability</span><select name="negotiability" defaultValue={item?.negotiability ?? "NEGOTIABLE"}><option value="NEGOTIABLE">Negotiable</option><option value="NON_NEGOTIABLE">Non-negotiable</option></select></label>
+      <StatusField defaultValue={item?.status ?? "DRAFT"} />
+      <Field label="Display order" name="position" type="number" defaultValue={item?.position ?? 0} />
+      <Field label="SEO title" name="seoTitle" defaultValue={item?.seoTitle} />
+      <Area label="SEO description" name="seoDescription" defaultValue={item?.seoDescription} />
+      <div className="admin-check-row"><Check label="Visible" name="visible" defaultChecked={item?.visible ?? false} /><Check label="Featured" name="featured" defaultChecked={item?.featured} /><Check label="No index" name="noIndex" defaultChecked={item?.noIndex} /></div>
+    </AdminActionForm>
+  );
+}
+
 function TeamForm({ item }: { item?: Awaited<ReturnType<typeof db.teamMember.findFirst>> }) {
   return (
     <AdminActionForm action={saveTeamMemberAction} className="admin-form-grid">
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       <Field label="Name" name="name" defaultValue={item?.name} required />
+      <Field label="Unique URL slug" name="slug" defaultValue={item?.slug} />
       <Field label="Role" name="role" defaultValue={item?.role} required />
+      <Field label="Professional headline" name="professionalHeadline" defaultValue={item?.professionalHeadline} />
+      <Field label="Hero title" name="heroTitle" defaultValue={item?.heroTitle} />
+      <Area label="Hero subtitle" name="heroSubtitle" defaultValue={item?.heroSubtitle} />
+      <Area label="Short biography" name="shortBiography" defaultValue={item?.shortBiography} />
       <Area label="Biography" name="biography" defaultValue={item?.biography} />
       <Field label="Profile image URL" name="imageUrl" defaultValue={item?.imageUrl} />
+      <Field label="Cover image URL" name="coverImage" defaultValue={item?.coverImage} />
+      <Field label="Location" name="location" defaultValue={item?.location} />
+      <Field label="Availability" name="availability" defaultValue={item?.availability} />
       <Field label="Order" name="position" type="number" defaultValue={item?.position ?? 0} />
-      <Check label="Published" name="published" defaultChecked={item?.published} />
+      <Field label="SEO title" name="seoTitle" defaultValue={item?.seoTitle} />
+      <Area label="SEO description" name="seoDescription" defaultValue={item?.seoDescription} />
+      <div className="admin-check-row"><Check label="Founder" name="founder" defaultChecked={item?.founder} /><Check label="Profile visible" name="profileVisibility" defaultChecked={item?.profileVisibility ?? true} /><Check label="Published" name="published" defaultChecked={item?.published} /><Check label="No index" name="noIndex" defaultChecked={item?.noIndex} /></div>
     </AdminActionForm>
   );
 }

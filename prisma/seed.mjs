@@ -225,6 +225,195 @@ async function main() {
     if (!existing) await prisma.job.create({ data: job });
   }
 
+  await prisma.siteSettings.upsert({
+    where: { id: "kiregha-default" },
+    update: {
+      companyEmail: "kireghacorp@gmail.com",
+      marketplaceCurrency: "USD",
+      galleryEnable: true,
+      marketplaceEnable: true,
+      memberProfilesEnable: true,
+    },
+    create: {
+      id: "kiregha-default",
+      companyName: "KIREGHA CORP",
+      companyEmail: "kireghacorp@gmail.com",
+      marketplaceCurrency: "USD",
+      galleryEnable: true,
+      marketplaceEnable: true,
+      memberProfilesEnable: true,
+    },
+  });
+
+  const founder = await prisma.teamMember.upsert({
+    where: { slug: "kambale-kiregha-ezechiel" },
+    update: {},
+    create: {
+      name: "Kambale Kiregha Ezéchiel",
+      slug: "kambale-kiregha-ezechiel",
+      role: "Founder",
+      professionalHeadline: "Software Engineer · Backend & Full-Stack Systems",
+      shortBiography: "I build full-stack business applications, with a particular focus on backend systems, commerce workflows and the software that helps teams manage day-to-day operations.",
+      heroTitle: "Kambale Kiregha Ezéchiel",
+      heroSubtitle: "Software engineering for connected, dependable business systems.",
+      biography: "A problem I keep returning to is how a business manages its everyday work. I enjoy turning disconnected workflows into software that people can actually use and that another developer can maintain.",
+      location: "Kigali, Rwanda",
+      availability: "Open to backend and full-stack engineering roles, remote opportunities, and selected freelance or contract projects.",
+      founder: true,
+      profileVisibility: true,
+      published: true,
+      position: 0,
+      socials: {
+        github: "https://github.com/EzechielKiregha",
+        linkedin: "https://www.linkedin.com/in/kambale-kiregha-125a60264/",
+      },
+    },
+  });
+
+  const memberPages = [
+    { pageType: "PROFILE", title: `${founder.name} — Profile`, introduction: founder.shortBiography },
+    { pageType: "BIO", title: `${founder.name} — Biography`, introduction: founder.biography },
+    { pageType: "PORTFOLIO", title: `${founder.name} — Portfolio`, introduction: "Selected work and professional contributions." },
+    { pageType: "CONTACT", title: `Contact ${founder.name}`, introduction: "Professional collaboration and project enquiries." },
+  ];
+  for (const page of memberPages) {
+    await prisma.teamMemberPage.upsert({
+      where: { teamMemberId_pageType: { teamMemberId: founder.id, pageType: page.pageType } },
+      update: {},
+      create: { teamMemberId: founder.id, pageType: page.pageType, title: page.title, introduction: page.introduction, status: "PUBLISHED" },
+    });
+  }
+
+  for (const [position, record] of [
+    ["2021", "Building the foundations", "Learning programming fundamentals and developing the habit of turning what I learned into working applications."],
+    ["2022", "University and application development", "Began Information Technology studies at Adventist University of Central Africa and worked on application-development projects."],
+    ["2023", "Academic projects and broader engineering practice", "Worked on GalacTicket and Empower Your Mind, expanding backend and user-facing product experience."],
+    ["2024", "Training and a deployed learning platform", "Completed the ALX Africa Software Engineering programme and deployed K-Corp E-Learning."],
+    ["2025", "Professional product engineering", "Worked with URUTI Hub across USCOR commerce, POS and synchronization workflows."],
+    ["2026", "Business systems and product engineering", "Continued USCOR and worked on business applications including Lachs Golden ERP and KAMEGA Shop."],
+  ].entries()) {
+    const existing = await prisma.memberMilestone.findFirst({ where: { memberId: founder.id, year: record[0], title: record[1] } });
+    if (!existing) {
+      await prisma.memberMilestone.create({ data: { memberId: founder.id, year: record[0], title: record[1], description: record[2], position, visible: true } });
+    }
+  }
+
+  const educations = [
+    { institution: "Adventist University of Central Africa (AUCA)", qualification: "BSc Information Technology — Software Engineering", period: "2022 – 2026", details: "Degree completion and formal graduation pending; not presented as a completed degree." },
+    { institution: "ALX Africa", qualification: "Software Engineering — Backend Specialization", period: "2024", details: "Completed in November 2024." },
+    { institution: "Institut Kambali", qualification: "Baccalauréat Commerciale et Gestion (Informatique)", period: "2020", details: "Completed in Butembo, North Kivu, DRC." },
+  ];
+  for (let position = 0; position < educations.length; position += 1) {
+    const record = educations[position];
+    const existing = await prisma.memberEducation.findFirst({ where: { memberId: founder.id, institution: record.institution, qualification: record.qualification } });
+    if (!existing) await prisma.memberEducation.create({ data: { ...record, memberId: founder.id, position, visible: true } });
+  }
+
+  const certifications = [
+    { name: "Software Engineering — Backend Specialization", issuer: "ALX Africa", credentialUrl: "https://raw.githubusercontent.com/EzechielKiregha/EzechielKiregha/refs/heads/main/portfolio-assets/certifications/alx.jfif", description: "Completed in November 2024." },
+    { name: "Cisco Networking Academy", issuer: "Cisco Networking Academy", credentialUrl: "https://raw.githubusercontent.com/EzechielKiregha/EzechielKiregha/refs/heads/main/portfolio-assets/certifications/net-acad.png", description: "Foundational networking studies." },
+    { name: "DevOps Training", issuer: "Adventist University of Central Africa", credentialUrl: "https://raw.githubusercontent.com/EzechielKiregha/EzechielKiregha/refs/heads/main/portfolio-assets/certifications/internet-society.png", description: "Additional technical training in DevOps." },
+  ];
+  for (let position = 0; position < certifications.length; position += 1) {
+    const record = certifications[position];
+    const existing = await prisma.memberCertification.findFirst({ where: { memberId: founder.id, name: record.name, issuer: record.issuer } });
+    if (!existing) await prisma.memberCertification.create({ data: { ...record, memberId: founder.id, position, visible: true } });
+  }
+
+  const experiences = [
+    { role: "Software Developer Intern", organization: "URUTI Hub", location: "Kigali, Rwanda", current: false, description: "Contributed to commerce and point-of-sale software from June through October 2025.", position: 0 },
+    { role: "Founder", organization: "Kiregha Corporation", location: "Kigali, Rwanda", current: true, description: "Founded a technology and entrepreneurship initiative; the initiative is currently on hold.", position: 1 },
+  ];
+  for (const experience of experiences) {
+    const existing = await prisma.memberExperience.findFirst({ where: { memberId: founder.id, role: experience.role, organization: experience.organization } });
+    if (!existing) await prisma.memberExperience.create({ data: { ...experience, memberId: founder.id, visible: true } });
+  }
+
+  for (const slug of ["uscor-marketplace-2", "lachs-golden-erp", "kamega-shop", "beauty-nails", "k-corp-elearning"]) {
+    const project = await prisma.project.findUnique({ where: { slug } });
+    if (project) await prisma.memberProject.upsert({
+      where: { memberId_projectId: { memberId: founder.id, projectId: project.id } },
+      update: {},
+      create: { memberId: founder.id, projectId: project.id, contributionRole: project.role, position: project.position, visible: true },
+    });
+  }
+
+  for (const category of [
+    { name: "Events", slug: "events", position: 0 },
+    { name: "Conferences", slug: "conferences", position: 1 },
+    { name: "Workshops", slug: "workshops", position: 2 },
+    { name: "Projects", slug: "projects", position: 3 },
+    { name: "Team", slug: "team", position: 4 },
+    { name: "Community", slug: "community", position: 5 },
+    { name: "Other", slug: "other", position: 6 },
+  ]) {
+    await prisma.galleryCategory.upsert({
+      where: { slug: category.slug },
+      update: {},
+      create: { ...category, enabled: true },
+    });
+  }
+
+  const standardPlan = await prisma.servicePaymentPlan.upsert({
+    where: { id: "kiregha-standard-payment-plan" },
+    update: {},
+    create: {
+      id: "kiregha-standard-payment-plan",
+      name: "Standard project payment arrangement",
+      description: "50% upfront, 30% during the project, 10% on delivery after testing, and a conditional 10% loyalty discount.",
+      isDefault: true,
+      enabled: true,
+      position: 0,
+    },
+  });
+  const milestones = [
+    { label: "Upfront", percentage: 50, description: "Paid before work begins.", position: 0 },
+    { label: "During the project", percentage: 30, description: "Paid during the agreed project period.", position: 1 },
+    { label: "Delivery after testing", percentage: 10, description: "Paid on delivery after testing.", position: 2 },
+    { label: "Conditional loyalty discount", percentage: 10, description: "This 10% is waived only if the customer claims it before the last payment. Otherwise it remains payable with the last payment.", isConditionalDiscount: true, conditionText: "Waived only when claimed before the last payment; otherwise payable with the last payment.", position: 3 },
+  ];
+  for (const milestone of milestones) {
+    const existing = await prisma.servicePaymentMilestone.findFirst({ where: { paymentPlanId: standardPlan.id, label: milestone.label } });
+    if (!existing) await prisma.servicePaymentMilestone.create({ data: { ...milestone, paymentPlanId: standardPlan.id } });
+  }
+
+  for (let position = 0; position < elements.length; position += 1) {
+    const element = elements[position];
+    const existingElement = await prisma.elementService.findUnique({ where: { slug: element.slug } });
+    if (!existingElement) continue;
+    const existingOffer = await prisma.serviceOffer.findFirst({ where: { elementServiceId: existingElement.id } });
+    if (!existingOffer) {
+      await prisma.serviceOffer.create({
+        data: {
+          title: existingElement.title,
+          slug: `${element.slug}-service`,
+          elementServiceId: existingElement.id,
+          shortDescription: existingElement.shortDescription,
+          description: existingElement.detailedDescription,
+          deliverables: existingElement.deliverables,
+          requirements: [],
+          process: [],
+          category: existingElement.category,
+          currency: "USD",
+          pricingMode: "REQUEST_QUOTE",
+          negotiability: "NEGOTIABLE",
+          status: "DRAFT",
+          visible: false,
+          position,
+          paymentPlans: { connect: { id: standardPlan.id } },
+        },
+      });
+    }
+  }
+
+  for (const [slug, title, description] of [
+    ["gallery", "Gallery", "The Kiregha Corp visual archive."],
+    ["marketplace", "Marketplace", "Professional services offered by Kiregha Corp."],
+  ]) {
+    const page = await prisma.page.findUnique({ where: { slug } });
+    if (!page) await prisma.page.create({ data: { slug, title, description, status: "PUBLISHED" } });
+  }
+
   console.log("Kiregha CMS seed complete.");
 }
 

@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 
 const groups = [
   { title: "CONTENT", items: [["Overview", "/admin"], ["Pages", "/admin/pages"], ["Elements", "/admin/elements"], ["Projects", "/admin/projects"], ["Products", "/admin/products"], ["Dev Jobs", "/admin/jobs"], ["Process", "/admin/process"]] },
-  { title: "COMPANY", items: [["Team", "/admin/team"], ["Testimonials", "/admin/testimonials"], ["FAQs", "/admin/faqs"]] },
+  { title: "COMPANY", items: [["Team", "/admin/team"], ["Gallery", "/admin/gallery"], ["Testimonials", "/admin/testimonials"], ["FAQs", "/admin/faqs"]] },
+  { title: "MARKETPLACE", items: [["Service offers", "/admin/marketplace"], ["Payment plans", "/admin/payments"], ["Service enquiries", "/admin/service-enquiries"]] },
   { title: "OPERATIONS", items: [["Enquiries", "/admin/enquiries"]] },
   { title: "CONFIGURATION", items: [["Navigation", "/admin/navigation"], ["Media", "/admin/media"], ["Settings", "/admin/settings"], ["Administrators", "/admin/users"]] },
 ];

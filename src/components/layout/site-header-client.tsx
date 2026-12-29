@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Menu, X, ArrowUpRight, ChevronsDown } from "lucide-react";
 import { Logo } from "./logo";
 
 type NavItem = { label: string; href: string; isCta: boolean; openInNewTab?: boolean; parentId?: string | null; children?: NavItem[] };
@@ -88,7 +88,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
                     aria-controls={`nav-menu-${item.href.slice(1)}`}
                     onClick={() => setActiveMenu((current) => current === item.href ? null : item.href)}
                   >
-                    <ChevronDown size={14} aria-hidden="true" />
+                    <ChevronsDown size={14} aria-hidden="true" />
                   </button>
                 ) : null}
                 {hasMenu && activeMenu === item.href ? (
@@ -156,7 +156,7 @@ export function SiteHeaderClient({ items, elements, projects }: { items: NavItem
                       aria-controls={`mobile-nav-menu-${item.href.slice(1)}`}
                       onClick={() => setMobileActiveMenu((current) => current === item.href ? null : item.href)}
                     >
-                      <ChevronDown size={16} aria-hidden="true" />
+                      <ChevronsDown size={16} aria-hidden="true" />
                     </button>
                   ) : null}
                 </div>
