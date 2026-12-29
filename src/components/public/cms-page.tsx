@@ -75,15 +75,6 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
         body: "A team of builders bringing care, curiosity and engineering discipline to every challenge.",
       },
     },
-    {
-      type: "Testimonials",
-      title: "Client testimonials",
-      content: {
-        eyebrow: "IN THEIR WORDS",
-        heading: "Trust is built through the work.",
-        body: "We share client feedback only when it is approved for publication.",
-      },
-    },
   ] as const;
   const configuredAboutTypes = new Set(page.sections.map((section) => section.type));
   const sections: (typeof page.sections)[number][] = page.sections.filter((section) => section.enabled);
@@ -105,16 +96,18 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
     sections.splice(callToActionIndex < 0 ? sections.length : callToActionIndex, 0, ...missingAboutSections);
   }
 
-  const [elements, steps, projects, members, testimonials, faqs, products, openJobs] = await Promise.all([
+  const [elements, steps, projects, members, testimonials, faqs, products, openJobs, settings] = await Promise.all([
     db.elementService.findMany({ where: { status: "PUBLISHED", visible: true }, orderBy: { position: "asc" } }),
     db.processStep.findMany({ where: { enabled: true }, orderBy: { position: "asc" } }),
     db.project.findMany({ where: { status: "PUBLISHED", noIndex: false }, orderBy: [{ featured: "desc" }, { position: "asc" }] }),
-    db.teamMember.findMany({ where: { published: true }, orderBy: { position: "asc" } }),
+    db.teamMember.findMany({ where: { published: true, profileVisibility: true }, orderBy: { position: "asc" } }),
     db.testimonial.findMany({ where: { published: true }, orderBy: { attribution: "asc" } }),
     db.fAQ.findMany({ where: { published: true }, orderBy: { position: "asc" } }),
     db.product.findMany({ where: { status: "PUBLISHED", visible: true, noIndex: false }, orderBy: [{ featured: "desc" }, { position: "asc" }] }).catch(() => []),
     db.job.findMany({ where: { status: "OPEN", OR: [{ applicationDeadline: null }, { applicationDeadline: { gte: new Date() } }] }, orderBy: [{ featured: "desc" }, { position: "asc" }] }).catch(() => []),
+    db.siteSettings.findFirst({ select: { memberProfilesEnable: true } }),
   ]);
+  const publicMembers = settings?.memberProfilesEnable === false ? [] : members;
 
   return (
     <main>
@@ -240,19 +233,28 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
           return (
             <section className="section" key={section.id}>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <div className="elements-grid team-grid">{members.length ? members.map((member) => <article className="element-card" key={member.id}>
-                <Link href={member.slug ? `/about/${member.slug}` : "/about"} className="team-profile-link" aria-label={`View ${member.name}'s profile`}>
-                {member.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="team-profile-image" src={member.imageUrl} alt={member.name} loading="lazy" />
-                ) : null}
-                <div className={`team-profile-copy${member.imageUrl ? "" : " team-profile-copy-full"}`}>
-                  <h3>{member.name}</h3>
-                  <p className="team-profile-role">{member.role}</p>
-                  {member.biography ? <p className="team-profile-bio">{member.biography}</p> : null}
-                </div>
-                </Link>
-              </article>) : <p className="public-content-empty">Team profiles will appear here when approved for publication.</p>}</div>
+              <div className="elements-grid team-grid">{publicMembers.length ? publicMembers.map((member) => {
+                const profileContent = (
+                  <>
+                    {member.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className="team-profile-image" src={member.imageUrl} alt={member.name} loading="lazy" />
+                    ) : null}
+                    <div className={`team-profile-copy${member.imageUrl ? "" : " team-profile-copy-full"}`}>
+                      <h3>{member.name}</h3>
+                      <p className="team-profile-role">{member.role}</p>
+                      {member.shortBiography || member.biography ? <p className="team-profile-bio">{member.shortBiography ?? member.biography}</p> : null}
+                    </div>
+                  </>
+                );
+                return member.slug ? (
+                  <Link href={`/about/${member.slug}`} className="element-card team-profile-card" key={member.id} aria-label={`View ${member.name}'s profile`}>
+                    {profileContent}
+                  </Link>
+                ) : (
+                  <article className="element-card team-profile-card" key={member.id}>{profileContent}</article>
+                );
+              }) : <p className="public-content-empty">Team profiles will appear here when approved for publication.</p>}</div>
             </section>
           );
         }

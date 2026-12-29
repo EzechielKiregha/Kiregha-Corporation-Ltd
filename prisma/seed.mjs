@@ -157,12 +157,17 @@ async function main() {
     { label: "Products", href: "/products", position: 3 },
     { label: "Dev Jobs", href: "/dev-jobs", position: 4 },
     { label: "Story", href: "/about", position: 5 },
-    { label: "Start a project", href: "/contact", position: 6, isCta: true },
+    { label: "Gallery", href: "/gallery", position: 6 },
+    { label: "Marketplace", href: "/marketplace", position: 7 },
+    { label: "Start a project", href: "/contact", position: 8, isCta: true },
   ];
   for (const item of navigation) {
     const exists = await prisma.navigationItem.findFirst({ where: { href: item.href } });
     if (!exists) await prisma.navigationItem.create({ data: item });
-    else if (item.label === "Products" || item.label === "Dev Jobs") {
+    else if (item.label === "Gallery" || item.label === "Marketplace") {
+      await prisma.navigationItem.update({ where: { id: exists.id }, data: { ...item, parentId: null, enabled: true, isCta: false } });
+    }
+    else if (["Products", "Dev Jobs"].includes(item.label) || item.isCta) {
       await prisma.navigationItem.update({ where: { id: exists.id }, data: item });
     }
   }
