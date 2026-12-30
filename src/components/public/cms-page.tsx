@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { ContactForm } from "@/components/contact/contact-form";
+import { PublicCardCover } from "@/components/public/public-card-cover";
 
 export async function getCmsMetadata(slug: string) {
   await connection();
@@ -195,7 +196,8 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
           return (
             <section className="section" key={section.id}>
               <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{projects.map((project) => <Link href={`/work/${project.slug}`} className="element-card" style={{ "--accent": "#365cc5" } as React.CSSProperties} key={project.id}>
+              <div className="elements-grid public-card-grid">{projects.map((project) => <Link href={`/work/${project.slug}`} className="element-card" style={{ "--accent": "#365cc5" } as React.CSSProperties} key={project.id}>
+                <PublicCardCover src={project.coverImageUrl ?? project.gallery[0] ?? project.images[0]} alt={`${project.name} cover`} />
                 <div className="element-top"><span>{project.industry}</span><span>{project.featured ? "Featured" : "Case study"}</span></div><h3>{project.name}</h3><p>{project.summary}</p>
               </Link>)}</div>
             </section>
@@ -222,7 +224,8 @@ export async function CmsContentPage({ slug, preview = false }: { slug: string; 
           return (
             <section className="section" key={section.id}>
               <div className="section-kicker">{eyebrow}</div><div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
-              {openJobs.length ? <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{openJobs.map((job) => <Link className="element-card" href={`/dev-jobs/${job.slug}`} key={job.id}>
+              {openJobs.length ? <div className="elements-grid public-card-grid">{openJobs.map((job) => <Link className="element-card" href={`/dev-jobs/${job.slug}`} key={job.id}>
+                <PublicCardCover src={job.coverImageUrl} alt={`${job.title} cover`} />
                 <div className="element-top"><span>{job.department ?? "Team"}</span><span>{job.location ?? "Location flexible"}</span></div><h3>{job.title}</h3><p>{job.summary}</p>
               </Link>)}</div> : <p className="public-content-empty">No open positions at the moment. Please check back later for future opportunities.</p>}
             </section>

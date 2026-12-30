@@ -561,6 +561,7 @@ function JobForm({ item }: { item?: Awaited<ReturnType<typeof db.job.findFirst>>
       <Field label="Experience level" name="experienceLevel" defaultValue={item?.experienceLevel} />
       <Field label="Positions available" name="positionsAvailable" type="number" defaultValue={item?.positionsAvailable ?? 1} />
       <Area label="Summary" name="summary" defaultValue={item?.summary} />
+      <Field label="Cover image URL" name="coverImageUrl" defaultValue={item?.coverImageUrl} />
       <Area label="Description" name="description" defaultValue={item?.description} />
       <Area label="Responsibilities (one per line)" name="responsibilities" defaultValue={item?.responsibilities.join("\n")} />
       <Area label="Requirements (one per line)" name="requirements" defaultValue={item?.requirements.join("\n")} />

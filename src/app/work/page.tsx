@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCmsMetadata, PageHero } from "@/components/public/cms-page";
+import { PublicCardCover } from "@/components/public/public-card-cover";
 
 export const instant = false;
 export async function generateMetadata() {
@@ -22,9 +23,10 @@ export default async function WorkPage() {
       <PageHero slug="work" kicker="Selected work" />
       <section className="section">
         {projects.length ? (
-          <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+          <div className="elements-grid public-card-grid">
             {projects.map((project) => (
               <Link href={`/work/${project.slug}`} className="element-card" style={{ "--accent": "#365cc5" } as React.CSSProperties} key={project.id}>
+                <PublicCardCover src={project.coverImageUrl ?? project.gallery[0] ?? project.images[0]} alt={`${project.name} cover`} />
                 <div className="element-top"><span>{project.industry ?? "Project"}</span><span>{project.featured ? "Featured" : "Case study"}</span></div>
                 <h2 className="project-card-title">{project.name}</h2>
                 <p>{project.summary}</p>

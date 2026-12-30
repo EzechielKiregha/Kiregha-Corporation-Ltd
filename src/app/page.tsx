@@ -9,6 +9,7 @@ import { getCmsMetadata } from "@/components/public/cms-page";
 import { CountUp } from "@/components/motion/count-up";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { ProcessJourney } from "@/components/home/process-journey";
+import { PublicCardCover } from "@/components/public/public-card-cover";
 
 export const instant = false;
 export async function generateMetadata() {
@@ -171,9 +172,10 @@ export default async function Home() {
               <div className="section-kicker">{eyebrow}</div>
               <div className="section-heading"><h2>{heading}</h2><p>{body}</p></div>
               {projects.length ? (
-                <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+                <div className="elements-grid public-card-grid">
                   {projects.map((project) => (
                     <Link href={`/work/${project.slug}`} className="element-card" style={{ "--accent": "#365cc5" } as React.CSSProperties} key={project.id}>
+                      <PublicCardCover src={project.coverImageUrl ?? project.gallery[0] ?? project.images[0]} alt={`${project.name} cover`} />
                       <div className="element-top"><span>{project.industry}</span><span>Featured</span></div>
                       <h3 className="project-card-title">{project.name}</h3><p>{project.summary}</p>
                     </Link>

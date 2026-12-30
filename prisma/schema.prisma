@@ -348,6 +348,7 @@ model Job {
   experienceLevel         String?
   positionsAvailable      Int       @default(1)
   summary                 String?
+  coverImageUrl           String?
   description             String?
   responsibilities        String[]  @default([])
   requirements            String[]  @default([])

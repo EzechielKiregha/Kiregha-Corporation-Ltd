@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCmsMetadata, PageHero } from "@/components/public/cms-page";
+import { PublicCardCover } from "@/components/public/public-card-cover";
 
 export const instant = false;
 export async function generateMetadata() { return getCmsMetadata("dev-jobs"); }
@@ -18,7 +19,8 @@ export default async function DevJobsPage() {
     <main>
       <PageHero slug="dev-jobs" kicker="Dev Jobs" />
       <section className="section">
-        {jobs.length ? <div className="elements-grid" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>{jobs.map((job) => <Link className="element-card" href={`/dev-jobs/${job.slug}`} key={job.id}>
+        {jobs.length ? <div className="elements-grid public-card-grid">{jobs.map((job) => <Link className="element-card" href={`/dev-jobs/${job.slug}`} key={job.id}>
+          <PublicCardCover src={job.coverImageUrl} alt={`${job.title} cover`} />
           <div className="element-top"><span>{job.department ?? "Team"}</span><span>{job.featured ? "Featured" : "Opportunity"}</span></div>
           <h2>{job.title}</h2>
           <p>{job.summary ?? job.description}</p>

@@ -67,7 +67,7 @@ export default async function MemberProfilePage({ params }: { params: Params }) 
         <section className="section-light">
           <div className="section-light-inner member-founder-note">
             <div className="section-kicker">FOUNDER&apos;S NOTE</div>
-            <h2>A personal note</h2>
+            {/* <h2>A personal note</h2> */}
             <p>{member.shortBiography ?? member.biography ?? "The founder's note will appear here when published."}</p>
           </div>
         </section>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
+import { PublicCardCover } from "@/components/public/public-card-cover";
 
 export const metadata: Metadata = { title: "Service Marketplace", description: "Professional services organized by Kiregha Corp's periodic-element disciplines." };
 export const instant = false;
@@ -56,6 +57,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
         </form>
         <div className="marketplace-results"><span>{offers.length} matching offer{offers.length === 1 ? "" : "s"}</span><Link href="/marketplace">Clear filters</Link></div>
         {offers.length ? <div className="marketplace-grid">{offers.map((offer) => <Link className="marketplace-card" style={{ "--accent": offer.elementService.accent ?? "#1682DB" } as React.CSSProperties} href={`/marketplace/${offer.slug}`} key={offer.id}>
+          <PublicCardCover src={offer.coverImage ?? offer.gallery[0]} alt={`${offer.title} cover`} />
           <div className="marketplace-card-top"><span>{offer.elementService.atomicNumber}</span><span>{offer.elementService.category}</span></div>
           <div className="marketplace-element-symbol">{offer.elementService.symbol}</div>
           <p className="marketplace-service-name">{offer.elementService.title}</p>
